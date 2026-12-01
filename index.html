@@ -72,11 +72,14 @@ async function runImageEdit(){const key=getKey(),source=document.getElementById(
 function blobToDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
 function copyEditPrompt(){copyText(document.getElementById('editPrompt').value)}
 async function genImg(){const key=getKey(),prompt=document.getElementById('imgPrompt').value.trim();if(!key){alert('Add Venice API key in Settings');showTab('settings');return}if(!prompt){alert('Enter a prompt first');return}const size=document.getElementById('imgSize').value.split('x').map(Number),count=Number(document.getElementById('batchCount').value),model=document.getElementById('imgModel').value;let finalPrompt=prompt;if(selectedChar)finalPrompt=`${selectedChar.face}, ${selectedChar.body}, ${prompt}`;finalPrompt+=imgMode==='nude'?', nude, natural skin texture':', sensual styling';const btn=document.getElementById('genBtn');btn.disabled=true;document.getElementById('imgStatus').textContent='Generating '+count+' image(s)…';document.getElementById('imgError').textContent='';document.getElementById('imgSuccess').textContent='';document.getElementById('imgBox').innerHTML='<span class="small">Generating…</span>';generatedUrls=[];try{for(let i=0;i<count;i++){const res=await fetch(VENICE_BASE+'/image/generate',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,prompt:finalPrompt,width:size[0],height:size[1],seed:selectedChar?Number(selectedChar.seed)||-1:-1,safe_mode:false})});if(!res.ok)throw new Error('HTTP '+res.status+': '+(await res.text()).slice(0,500));const data=await res.json();let image =
+  (typeof data?.images?.[0] === 'string'
+    ? `data:image/png;base64,${data.images[0]}`
+    : null) ||
   data?.images?.[0]?.url ||
   (data?.images?.[0]?.b64
     ? `data:image/png;base64,${data.images[0].b64}`
     : null) ||
-  (data?.data?.[0]?.url) ||
+  data?.data?.[0]?.url ||
   (data?.data?.[0]?.b64_json
     ? `data:image/png;base64,${data.data[0].b64_json}`
     : null) ||
