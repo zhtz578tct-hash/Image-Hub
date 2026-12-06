@@ -311,21 +311,13 @@ async function loadVideoModels() {
   updateVideoButtons();
 }
 
-function getVideoParameters() {
-  const aspect = document.getElementById("videoAspect")?.value || "auto";
-
-  const params = {
+function getVideoParameters(){
+  return {
     model: document.getElementById("videoModel").value,
     duration: document.getElementById("videoDuration").value,
     resolution: document.getElementById("videoResolution").value,
-    audio: false
+    aspect_ratio: "16:9"
   };
-
-  if (aspect !== "auto") {
-    params.aspect_ratio = aspect;
-  }
-
-  return params;
 }
 
 async function quoteVideo() {
