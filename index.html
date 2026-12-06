@@ -431,65 +431,92 @@ async function generateVideo() {
 
 async function retrieveVideo(queueId, model, queueResult) {
   const resultBox = document.getElementById("videoResult");
+  const downloadURL = queueResult.download_url ||
+                      queueResult.data?.download_url;
 
   for (let attempt = 1; attempt <= 90; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 5000));
 
-    const data = await videoAPI("/video/retrieve", {
-      model: model,
-      queue_id: queueId,
-      delete_media_on_completion: false
-    });
+    let response;
 
-    const status = String(
-      data.status || data.state || ""
-    ).toLowerCase();
+    try {
+      response = await fetch(VENICE_BASE + "/video/retrieve", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + getKey(),
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: model,
+          queue_id: queueId,
+          delete_media_on_completion: false
+        })
+      });
+    } catch (error) {
+      videoMessage("Network error during retrieval: " + error.message);
+      continue;
+    }
 
-    const videoURL =
-      data.video_url ||
-      data.url ||
-      data.download_url ||
-      data.data?.video_url ||
-      data.data?.url ||
-      data.data?.download_url ||
-      queueResult.download_url;
+    const contentType =
+      (response.headers.get("content-type") || "").toLowerCase();
 
-    if (
-      videoURL &&
-      (
-        ["completed", "complete", "success", "succeeded"].includes(status) ||
-        !status
-      )
-    ) {
-      resultBox.innerHTML = "";
+    // Venice returned the completed MP4 directly.
+    if (response.ok && contentType.includes("video/mp4")) {
+      const blob = await response.blob();
+      const videoURL = URL.createObjectURL(blob);
 
-      const video = document.createElement("video");
-      video.src = videoURL;
-      video.controls = true;
-      video.playsInline = true;
-      video.style.maxWidth = "100%";
-
-      resultBox.appendChild(video);
-
-      const link = document.createElement("a");
-      link.href = videoURL;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.className = "btn btn-primary";
-      link.textContent = "⬇️ Open / Download Video";
-
-      resultBox.appendChild(link);
-
+      showGeneratedVideo(videoURL);
       videoMessage("Video generation completed successfully.");
       return;
     }
 
-    if (["failed", "error", "rejected", "cancelled"].includes(status)) {
+    // Handle JSON responses.
+    const raw = await response.text();
+    let data = {};
+
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = { message: raw };
+    }
+
+    // Retry temporary server errors.
+    if ([500, 502, 503].includes(response.status)) {
+      videoMessage(
+        "Venice retrieval temporarily failed (HTTP " +
+        response.status + "). Retrying... " +
+        attempt + "/90\nQueue ID: " + queueId
+      );
+      await new Promise(resolve => setTimeout(resolve, 10000));
+      continue;
+    }
+
+    if (!response.ok) {
       throw new Error(
-        data.error?.message ||
-        data.message ||
-        data.error ||
-        "Video generation was rejected by the provider."
+        "HTTP " + response.status + ": " +
+        (data.error?.message || data.error || data.message || raw)
+      );
+    }
+
+    const status = String(data.status || "").toUpperCase();
+
+    if (status === "COMPLETED") {
+      if (downloadURL) {
+        showGeneratedVideo(downloadURL);
+        videoMessage(
+          "Video completed. Open the download link to retrieve your MP4."
+        );
+        return;
+      }
+
+      throw new Error(
+        "Video completed, but Venice did not provide a download URL."
+      );
+    }
+
+    if (status && status !== "PROCESSING") {
+      throw new Error(
+        "Unexpected video status: " + status + "\n" + raw
       );
     }
 
@@ -500,7 +527,31 @@ async function retrieveVideo(queueId, model, queueResult) {
   }
 
   throw new Error(
-    "Processing timed out. Queue ID: " + queueId
+    "Video retrieval timed out. Queue ID: " + queueId
   );
+}
+
+function showGeneratedVideo(url) {
+  const box = document.getElementById("videoResult");
+  box.innerHTML = "";
+
+  const video = document.createElement("video");
+  video.src = url;
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+  video.style.maxWidth = "100%";
+  video.style.maxHeight = "560px";
+
+  box.appendChild(video);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.className = "btn btn-primary";
+  link.textContent = "⬇️ Open / Download Video";
+
+  box.appendChild(link);
 }
 </script></body></html>
