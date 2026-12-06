@@ -312,12 +312,19 @@ async function loadVideoModels() {
 }
 
 function getVideoParameters(){
-  return {
-    model: document.getElementById("videoModel").value,
+  const model = document.getElementById("videoModel").value;
+
+  const params = {
+    model: model,
     duration: document.getElementById("videoDuration").value,
-    resolution: document.getElementById("videoResolution").value,
-    aspect_ratio: "16:9"
+    resolution: document.getElementById("videoResolution").value
   };
+
+  if (model !== "longcat-distilled-image-to-video") {
+    params.aspect_ratio = "16:9";
+  }
+
+  return params;
 }
 
 async function quoteVideo() {
