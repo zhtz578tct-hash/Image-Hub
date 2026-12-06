@@ -319,7 +319,7 @@ function initVideoTools() {
 
   loadPendingVideoJob();
   if (!pendingVideoJob &&
-    !localStorage.getItem("venice_legacy_job_imported")) {
+    !localStorage.getItem("venice_legacy_job_imported_v2")) {
 
   savePendingVideoJob(
     "01a24b7d-84fa-7f9e-af1a-2a69ec86e705",
@@ -327,7 +327,7 @@ function initVideoTools() {
     {}
   );
 
-  localStorage.setItem("venice_legacy_job_imported", "yes");
+  localStorage.setItem("venice_legacy_job_imported_v2", "yes");
 }
 
   loadVideoModels();
