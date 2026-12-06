@@ -156,6 +156,7 @@ function openHF(which){const urls={face:'https://huggingface.co/spaces',roop:'ht
 function copyText(t){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>{}).catch(()=>fallbackCopy(t));else fallbackCopy(t)}function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   
+
 /* ==========================================
    VENICE IMAGE TO VIDEO
    ========================================== */
@@ -164,6 +165,92 @@ let videoImageData = "";
 let videoQuote = null;
 let videoModelsReady = false;
 let videoGenerating = false;
+let videoResumeButton = null;
+
+let pendingVideoJob = null;
+
+const VIDEO_PENDING_JOB_KEY = "venice_pending_video_job";
+
+/* ==========================================
+   PENDING JOB STORAGE
+   ========================================== */
+
+function loadPendingVideoJob() {
+  try {
+    const saved = localStorage.getItem(VIDEO_PENDING_JOB_KEY);
+
+    if (!saved) {
+      pendingVideoJob = null;
+      return;
+    }
+
+    const job = JSON.parse(saved);
+
+    if (!job.queueId || !job.model) {
+      pendingVideoJob = null;
+      localStorage.removeItem(VIDEO_PENDING_JOB_KEY);
+      return;
+    }
+
+    pendingVideoJob = {
+      queueId: job.queueId,
+      model: job.model,
+      downloadURL: job.downloadURL || ""
+    };
+
+    videoMessage(
+      "A pending video job was restored.\n" +
+      "Queue ID: " + pendingVideoJob.queueId +
+      "\nUse Resume Retrieval to continue."
+    );
+
+  } catch (error) {
+    console.error("Pending video job loading failed:", error);
+  }
+}
+
+function savePendingVideoJob(queueId, model, queueResult) {
+  const downloadURL =
+    queueResult?.download_url ||
+    queueResult?.data?.download_url ||
+    "";
+
+  pendingVideoJob = {
+    queueId: queueId,
+    model: model,
+    downloadURL: downloadURL
+  };
+
+  try {
+    localStorage.setItem(
+      VIDEO_PENDING_JOB_KEY,
+      JSON.stringify(pendingVideoJob)
+    );
+  } catch (error) {
+    videoMessage(
+      "Warning: Could not save pending job locally: " +
+      error.message
+    );
+  }
+
+  updateVideoButtons();
+}
+
+function clearPendingVideoJob() {
+  pendingVideoJob = null;
+
+  try {
+    localStorage.removeItem(VIDEO_PENDING_JOB_KEY);
+  } catch (error) {
+    console.error("Pending job cleanup failed:", error);
+  }
+
+  updateVideoButtons();
+}
+
+/* ==========================================
+   INITIALIZE VIDEO TOOLS
+   ========================================== */
 
 function initVideoTools() {
   const source = document.getElementById("videoSource");
@@ -202,35 +289,74 @@ function initVideoTools() {
 
   document.getElementById("videoGenerateBtn")
     .addEventListener("click", generateVideo);
-const resumeBtn = document.createElement("button");
-resumeBtn.id = "resumeVideoBtn";
-resumeBtn.className =
-  document.getElementById("videoGenerateBtn").className;
-resumeBtn.textContent = "🔄 Resume Retrieval";
-resumeBtn.disabled = true;
 
-document.getElementById("videoGenerateBtn")
-  .insertAdjacentElement("afterend", resumeBtn);
+  /* Create Resume Retrieval button */
+
+  const generateBtn = document.getElementById("videoGenerateBtn");
+
+  videoResumeButton = document.getElementById("resumeVideoBtn");
+
+  if (!videoResumeButton) {
+    videoResumeButton = document.createElement("button");
+
+    videoResumeButton.id = "resumeVideoBtn";
+    videoResumeButton.className = generateBtn.className;
+    videoResumeButton.textContent = "🔄 Resume Retrieval";
+    videoResumeButton.disabled = true;
+
+    generateBtn.insertAdjacentElement(
+      "afterend",
+      videoResumeButton
+    );
+  }
+
+  videoResumeButton.addEventListener(
+    "click",
+    resumeVideoRetrieval
+  );
+
+  /* Restore pending job after page reload */
+
+  loadPendingVideoJob();
+
   loadVideoModels();
   updateVideoButtons();
 }
 
+/* ==========================================
+   STATUS MESSAGE
+   ========================================== */
+
 function videoMessage(message) {
   document.getElementById("videoStatus").textContent = message;
 }
+
+/* ==========================================
+   UPDATE BUTTONS
+   ========================================== */
 
 function updateVideoButtons() {
   const ready =
     !!getKey() &&
     !!videoImageData &&
     !!document.getElementById("videoModel").value &&
-    !videoGenerating;
+    !videoGenerating &&
+    !pendingVideoJob;
 
   document.getElementById("videoQuoteBtn").disabled = !ready;
 
   document.getElementById("videoGenerateBtn").disabled =
     !ready || !videoQuote;
+
+  if (videoResumeButton) {
+    videoResumeButton.disabled =
+      !pendingVideoJob || videoGenerating;
+  }
 }
+
+/* ==========================================
+   VENICE API REQUEST
+   ========================================== */
 
 async function videoAPI(endpoint, payload) {
   const response = await fetch(VENICE_BASE + endpoint, {
@@ -245,6 +371,7 @@ async function videoAPI(endpoint, payload) {
   const text = await response.text();
 
   let data;
+
   try {
     data = JSON.parse(text);
   } catch {
@@ -254,12 +381,20 @@ async function videoAPI(endpoint, payload) {
   if (!response.ok) {
     throw new Error(
       "HTTP " + response.status + ": " +
-      (data?.error?.message || data?.message || text).slice(0, 600)
+      (
+        data?.error?.message ||
+        data?.message ||
+        text
+      ).slice(0, 600)
     );
   }
 
   return data;
 }
+
+/* ==========================================
+   LOAD VIDEO MODELS
+   ========================================== */
 
 async function loadVideoModels() {
   const select = document.getElementById("videoModel");
@@ -279,7 +414,9 @@ async function loadVideoModels() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data?.error?.message || "Model loading failed");
+      throw new Error(
+        data?.error?.message || "Model loading failed"
+      );
     }
 
     const models = Array.isArray(data)
@@ -294,7 +431,9 @@ async function loadVideoModels() {
       if (!id) return;
 
       const option = document.createElement("option");
+
       option.value = id;
+
       option.textContent = model.name
         ? model.name + " (" + id + ")"
         : id;
@@ -307,19 +446,30 @@ async function loadVideoModels() {
     }
 
     videoModelsReady = true;
-    videoMessage("Video models loaded. Select a model.");
+
+    videoMessage(
+      pendingVideoJob
+        ? "Video models loaded. A pending job is available for retrieval."
+        : "Video models loaded. Select a model."
+    );
 
   } catch (error) {
     select.innerHTML =
       '<option value="">Unable to load models</option>';
 
-    videoMessage("Model loading error: " + error.message);
+    videoMessage(
+      "Model loading error: " + error.message
+    );
   }
 
   updateVideoButtons();
 }
 
-function getVideoParameters(){
+/* ==========================================
+   VIDEO PARAMETERS
+   ========================================== */
+
+function getVideoParameters() {
   const model = document.getElementById("videoModel").value;
 
   const params = {
@@ -335,9 +485,20 @@ function getVideoParameters(){
   return params;
 }
 
+/* ==========================================
+   VIDEO PRICE QUOTE
+   ========================================== */
+
 async function quoteVideo() {
   if (!videoImageData) {
     videoMessage("Select a source image first.");
+    return;
+  }
+
+  if (pendingVideoJob) {
+    videoMessage(
+      "A video job is already pending. Resume retrieval first."
+    );
     return;
   }
 
@@ -352,7 +513,9 @@ async function quoteVideo() {
     const result = await videoAPI("/video/quote", params);
 
     if (result.quote === undefined) {
-      throw new Error("No price quote returned: " + JSON.stringify(result));
+      throw new Error(
+        "No price quote returned: " + JSON.stringify(result)
+      );
     }
 
     videoQuote = result.quote;
@@ -370,8 +533,21 @@ async function quoteVideo() {
   updateVideoButtons();
 }
 
+/* ==========================================
+   GENERATE VIDEO
+   ========================================== */
+
 async function generateVideo() {
-  const prompt = document.getElementById("videoPrompt").value.trim();
+  const prompt =
+    document.getElementById("videoPrompt").value.trim();
+
+  if (pendingVideoJob) {
+    videoMessage(
+      "A pending video job already exists. " +
+      "Use Resume Retrieval instead."
+    );
+    return;
+  }
 
   if (!videoImageData) {
     videoMessage("Select a source image first.");
@@ -420,19 +596,46 @@ async function generateVideo() {
       );
     }
 
+    /* Save queue details immediately */
+
+    savePendingVideoJob(
+      queueId,
+      params.model,
+      result
+    );
+
     videoMessage(
-      "Video request submitted successfully.\nQueue ID: " + queueId
+      "Video request submitted successfully.\n" +
+      "Queue ID: " + queueId +
+      "\nRetrieving video..."
     );
 
     await retrieveVideo(queueId, params.model, result);
 
   } catch (error) {
-    videoMessage("Video generation failed: " + error.message);
+    if (pendingVideoJob) {
+      videoMessage(
+        "Video retrieval stopped: " + error.message +
+        "\n\nYour pending job is saved." +
+        "\nQueue ID: " + pendingVideoJob.queueId +
+        "\nUse Resume Retrieval to continue."
+      );
 
-    document.getElementById("videoResult").innerHTML =
-      '<span class="small" style="color:#ff6b6b">' +
-      "Generation failed. See error above." +
-      "</span>";
+      document.getElementById("videoResult").innerHTML =
+        '<span class="small">' +
+        "Video is still pending. Resume retrieval when ready." +
+        "</span>";
+
+    } else {
+      videoMessage(
+        "Video generation failed: " + error.message
+      );
+
+      document.getElementById("videoResult").innerHTML =
+        '<span class="small" style="color:#ff6b6b">' +
+        "Generation failed. See error above." +
+        "</span>";
+    }
 
   } finally {
     videoGenerating = false;
@@ -444,10 +647,68 @@ async function generateVideo() {
   }
 }
 
+/* ==========================================
+   RESUME VIDEO RETRIEVAL
+   ========================================== */
+
+async function resumeVideoRetrieval() {
+  if (!pendingVideoJob || videoGenerating) {
+    return;
+  }
+
+  const job = { ...pendingVideoJob };
+
+  videoGenerating = true;
+  updateVideoButtons();
+
+  videoResumeButton.textContent = "Resuming...";
+
+  videoMessage(
+    "Resuming retrieval of existing video job.\n" +
+    "Queue ID: " + job.queueId +
+    "\nNo new generation request will be submitted."
+  );
+
+  try {
+    await retrieveVideo(
+      job.queueId,
+      job.model,
+      {
+        download_url: job.downloadURL
+      }
+    );
+
+  } catch (error) {
+    videoMessage(
+      "Retrieval could not be completed: " +
+      error.message +
+      "\n\nYour pending job is preserved." +
+      "\nQueue ID: " + job.queueId +
+      "\nYou can try Resume Retrieval again."
+    );
+
+  } finally {
+    videoGenerating = false;
+
+    videoResumeButton.textContent =
+      "🔄 Resume Retrieval";
+
+    updateVideoButtons();
+  }
+}
+
+/* ==========================================
+   RETRIEVE VIDEO
+   ========================================== */
+
 async function retrieveVideo(queueId, model, queueResult) {
   const resultBox = document.getElementById("videoResult");
-  const downloadURL = queueResult.download_url ||
-                      queueResult.data?.download_url;
+
+  const downloadURL =
+    queueResult?.download_url ||
+    queueResult?.data?.download_url ||
+    pendingVideoJob?.downloadURL ||
+    "";
 
   for (let attempt = 1; attempt <= 90; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 5000));
@@ -455,38 +716,58 @@ async function retrieveVideo(queueId, model, queueResult) {
     let response;
 
     try {
-      response = await fetch(VENICE_BASE + "/video/retrieve", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + getKey(),
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: model,
-          queue_id: queueId,
-          delete_media_on_completion: false
-        })
-      });
+      response = await fetch(
+        VENICE_BASE + "/video/retrieve",
+        {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + getKey(),
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: model,
+            queue_id: queueId,
+            delete_media_on_completion: false
+          })
+        }
+      );
+
     } catch (error) {
-      videoMessage("Network error during retrieval: " + error.message);
+      videoMessage(
+        "Network error during retrieval: " +
+        error.message +
+        "\nRetrying... " + attempt + "/90"
+      );
+
       continue;
     }
 
     const contentType =
-      (response.headers.get("content-type") || "").toLowerCase();
+      (response.headers.get("content-type") || "")
+        .toLowerCase();
 
-    // Venice returned the completed MP4 directly.
+    /* Venice returned completed MP4 directly */
+
     if (response.ok && contentType.includes("video/mp4")) {
       const blob = await response.blob();
+
       const videoURL = URL.createObjectURL(blob);
 
       showGeneratedVideo(videoURL);
-      videoMessage("Video generation completed successfully.");
+
+      clearPendingVideoJob();
+
+      videoMessage(
+        "Video generation completed successfully."
+      );
+
       return;
     }
 
-    // Handle JSON responses.
+    /* Handle JSON responses */
+
     const raw = await response.text();
+
     let data = {};
 
     try {
@@ -495,32 +776,48 @@ async function retrieveVideo(queueId, model, queueResult) {
       data = { message: raw };
     }
 
-    // Retry temporary server errors.
+    /* Retry temporary server errors */
+
     if ([500, 502, 503].includes(response.status)) {
       videoMessage(
         "Venice retrieval temporarily failed (HTTP " +
-        response.status + "). Retrying... " +
+        response.status +
+        "). Retrying... " +
         attempt + "/90\nQueue ID: " + queueId
       );
+
       await new Promise(resolve => setTimeout(resolve, 10000));
+
       continue;
     }
 
     if (!response.ok) {
       throw new Error(
         "HTTP " + response.status + ": " +
-        (data.error?.message || data.error || data.message || raw)
+        (
+          data.error?.message ||
+          data.error ||
+          data.message ||
+          raw
+        )
       );
     }
 
-    const status = String(data.status || "").toUpperCase();
+    const status =
+      String(data.status || "").toUpperCase();
+
+    /* Video completed */
 
     if (status === "COMPLETED") {
       if (downloadURL) {
         showGeneratedVideo(downloadURL);
+
+        clearPendingVideoJob();
+
         videoMessage(
           "Video completed. Open the download link to retrieve your MP4."
         );
+
         return;
       }
 
@@ -529,28 +826,39 @@ async function retrieveVideo(queueId, model, queueResult) {
       );
     }
 
+    /* Unexpected terminal status */
+
     if (status && status !== "PROCESSING") {
       throw new Error(
-        "Unexpected video status: " + status + "\n" + raw
+        "Unexpected video status: " +
+        status + "\n" + raw
       );
     }
 
     videoMessage(
-      "Video processing... " + attempt + "/90\n" +
+      "Video processing... " +
+      attempt + "/90\n" +
       "Queue ID: " + queueId
     );
   }
 
   throw new Error(
-    "Video retrieval timed out. Queue ID: " + queueId
+    "Video retrieval timed out after 90 attempts." +
+    "\nQueue ID: " + queueId
   );
 }
 
+/* ==========================================
+   DISPLAY GENERATED VIDEO
+   ========================================== */
+
 function showGeneratedVideo(url) {
   const box = document.getElementById("videoResult");
+
   box.innerHTML = "";
 
   const video = document.createElement("video");
+
   video.src = url;
   video.controls = true;
   video.playsInline = true;
@@ -561,6 +869,7 @@ function showGeneratedVideo(url) {
   box.appendChild(video);
 
   const link = document.createElement("a");
+
   link.href = url;
   link.target = "_blank";
   link.rel = "noopener";
@@ -569,4 +878,5 @@ function showGeneratedVideo(url) {
 
   box.appendChild(link);
 }
+
 </script></body></html>
