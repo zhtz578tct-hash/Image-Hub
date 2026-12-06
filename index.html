@@ -6,7 +6,7 @@
 *{box-sizing:border-box}body{margin:0;background:#0a0a0e;color:#eee;font-family:system-ui,-apple-system,sans-serif}.header{background:#12121a;padding:12px;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tabs{display:flex;gap:8px;padding:10px;background:#0a0a0e;border-bottom:1px solid #333;overflow-x:auto;position:sticky;top:0;z-index:10}.tab{padding:10px 18px;border-radius:20px;border:1px solid #444;background:#1e1e2a;color:#aaa;cursor:pointer;white-space:nowrap;font-weight:800;flex-shrink:0}.tab.active{background:#ff3b5c;color:#fff;border-color:#ff3b5c}.view{display:none;padding:12px;padding-bottom:120px}.view.active{display:block}.card{background:#15151d;border:1px solid #333;border-radius:12px;padding:12px;margin-bottom:12px}.btn{padding:10px 14px;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px}.btn:disabled{opacity:.55;cursor:wait}.btn-primary{background:#ff3b5c;color:#fff}.btn-ghost{background:#2a2a3a;color:#fff}.btn-green{background:#1a8a4a;color:#fff}.btn-hf{background:#ffcc00;color:#000;font-weight:900}input,select,textarea{width:100%;padding:10px;background:#1e1e2a;border:1px solid #444;color:#fff;border-radius:8px;margin:6px 0}textarea{min-height:90px;resize:vertical}.preset{padding:8px 12px;background:#1e1e2a;border:1px solid #444;border-radius:20px;cursor:pointer;display:inline-block;margin:4px;font-size:12px}.imgbox{background:#111;border:1px solid #333;border-radius:12px;min-height:220px;display:flex;align-items:center;justify-content:center;padding:10px;flex-direction:column;gap:8px}.imgbox img{max-width:100%;border-radius:10px;max-height:600px;object-fit:contain}.face-box{border:2px dashed #555;border-radius:12px;padding:18px;text-align:center;background:#0e0e14}.face-box img{max-width:100%;max-height:160px;border-radius:8px;margin-top:8px}.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}.gallery .gitem{position:relative;border:1px solid #333;border-radius:8px;overflow:hidden;background:#15151d}.gallery img{width:100%;height:100px;object-fit:cover;display:block}.gallery .del{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.8);color:#fff;border:0;width:24px;height:24px;border-radius:50%;cursor:pointer}.char-card{background:#1e1e2a;border:1px solid #444;border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}.char-card.active{border-color:#ff3b5c;background:#2a1a22}.small{color:#888;font-size:11px;line-height:1.4}.flex{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.edit-preview{display:grid;grid-template-columns:1fr 1fr;gap:8px}.edit-preview img{max-width:100%;max-height:240px;object-fit:contain;border-radius:8px}.file-label{display:block;background:#1e1e2a;border:1px dashed #555;border-radius:10px;padding:12px;text-align:center;cursor:pointer;margin:6px 0}.file-label input{display:none}.result-actions a{color:white}.status{white-space:pre-wrap;overflow-wrap:anywhere}.prompt-result{border:1px solid #333;border-radius:10px;padding:10px;margin:8px 0;background:#1a1a22}.gallery img{cursor:pointer}@media(min-width:800px){.view{max-width:980px;margin:auto}.tabs{justify-content:center}}
 </style></head><body>
 <div class="header"><b style="color:#ff3b5c">🔥 VENICE IMAGE HUB</b><div class="small">Studio + Qwen image editing</div></div>
-<div class="tabs" id="tabs"><div class="tab active" data-tab="studio">🎭 Studio</div><div class="tab" data-tab="prompt">💋 Prompt Lab</div><div class="tab" data-tab="faceswap">🔄 Face Swap + HF</div><div class="tab" data-tab="video">🎬 Video Swap</div><div class="tab" data-tab="settings">⚙️ Settings</div></div>
+<div class="tabs" id="tabs"><div class="tab active" data-tab="studio">🎭 Studio</div><div class="tab" data-tab="prompt">💋 Prompt Lab</div><div class="tab" data-tab="faceswap">🔄 Face Swap + HF</div><div class="tab" data-tab="video">🎬 Image to Video</div><div class="tab" data-tab="settings">⚙️ Settings</div></div>
 <div id="view-studio" class="view active">
 <div class="card"><b>🎭 Characters - Save/Edit/Delete</b><br><span class="small">Seed Lock = use the saved seed and character description for consistency.</span>
 <div style="background:#1e1e2a;border:1px solid #444;border-radius:10px;padding:10px;margin-top:10px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><input id="charName" placeholder="Name like Neha"><input id="charSeed" placeholder="Seed e.g. 12345"><button class="btn btn-ghost" style="width:100%;font-size:11px" onclick="randomSeed()">🎲 Random Seed</button></div><div><input id="charFace" placeholder="Face / appearance description"><input id="charBody" placeholder="Body / clothing description"><button class="btn btn-primary" style="width:100%;font-size:11px" onclick="saveChar()">💾 Save Character</button></div></div><div class="flex"><button class="btn btn-ghost" onclick="cancelEdit()">Cancel Edit</button><button class="btn btn-ghost" style="background:#331a1a" onclick="clearChars()">Clear All Characters</button></div><div id="charStatus" class="small"></div></div><div id="charList"></div><div id="selectedInfo" class="small" style="margin-top:8px">No character selected - random character description</div></div>
@@ -48,7 +48,60 @@
 <textarea id="editPrompt" placeholder="Describe edits here. Studio presets can also be added here."></textarea><div class="flex"><button class="btn btn-primary" id="editBtn" style="flex:2" onclick="runImageEdit()">✨ Edit Image</button><button class="btn btn-ghost" onclick="clearEditInputs()">Clear</button></div><div id="editStatus" class="small status" style="margin-top:8px"></div><div class="imgbox" id="editResultBox" style="margin-top:10px"><span class="small">Edited image will appear here</span></div></div></div>
 <div id="view-prompt" class="view"><div class="card"><b>💋 Prompt Lab - Venice Chat</b><br><span class="small">Generate three distinct image prompts. Review and copy any result.</span><br><br><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><input id="labChar" placeholder="Character description (optional)"><input id="labStyle" placeholder="Style e.g. cinematic, photorealistic"></div><div><button class="btn btn-primary" style="width:100%" onclick="genPrompts()">✨ Generate 3 Prompts</button></div></div><textarea id="labExtra" placeholder="Optional scene, mood, or details"></textarea></div><div id="labStatus" class="small status"></div><div id="labResults"></div></div>
 <div id="view-faceswap" class="view"><div class="card"><b>🔄 Face Swap / Hugging Face</b><div class="small">Open external face-swap tools.</div><div class="flex"><button class="btn btn-hf" onclick="openHF('face')">🤗 Face Swap</button><button class="btn btn-ghost" onclick="openHF('roop')">FaceFusion</button><button class="btn btn-ghost" onclick="openHF('inswap')">InSwapper</button></div><div class="small" style="margin-top:10px">Use only images you have permission to edit and follow the selected service's rules.</div></div><div class="card"><b>📸 Face Swap Guide</b><div class="small">1. Upload your source photo in the external tool.<br>2. Upload a face reference you have permission to use.<br>3. Run the swap.<br>4. Download the result.</div></div></div>
-<div id="view-video" class="view"><div class="card"><b>🎬 Video Face Swap</b><div class="small">Open external video face-swap tools.</div><div class="flex"><button class="btn btn-hf" onclick="openHF('video')">🤗 Video Face Swap</button><button class="btn btn-ghost" onclick="openHF('deepfake')">Video Tools</button></div></div><div class="card"><b>🎥 Video Workflow</b><div class="small">Upload the original video and authorized face reference in the external tool, process, and download the completed output.</div></div></div>
+<div id="view-video" class="view">
+  <div class="card">
+    <b>🎬 Image to Video Generation</b>
+    <div class="small">
+      Turn a still image into a short animated video using Venice AI.
+    </div>
+
+    <label class="file-label">
+      📷 Select Source Image
+      <input type="file" id="videoSource" accept="image/*">
+    </label>
+
+    <div class="imgbox" id="videoSourcePreview">
+      <span class="small">Your selected image will appear here</span>
+    </div>
+
+    <label class="small">Video Model</label>
+    <select id="videoModel">
+      <option value="wan-2-7-enhanced-image-to-video">
+        Wan 2.7 Enhanced — Image to Video
+      </option>
+    </select>
+
+    <label class="small">Describe the movement</label>
+    <textarea id="videoPrompt"
+      placeholder="Describe how you want the subject, clothing, hair, background or camera to move..."></textarea>
+
+    <label class="small">Duration</label>
+    <select id="videoDuration">
+      <option value="5s">5 seconds</option>
+      <option value="10s">10 seconds</option>
+    </select>
+
+    <label class="small">Resolution</label>
+    <select id="videoResolution">
+      <option value="720p">720p</option>
+      <option value="1080p">1080p</option>
+    </select>
+
+    <div class="flex">
+      <button class="btn btn-ghost" id="videoQuoteBtn">
+        💰 Check Price
+      </button>
+      <button class="btn btn-primary" id="videoGenerateBtn" disabled>
+        🎬 Generate Video
+      </button>
+    </div>
+
+    <div id="videoStatus" class="small status"></div>
+    <div id="videoResult" class="imgbox">
+      <span class="small">Your generated video will appear here</span>
+    </div>
+  </div>
+</div>
 <div id="view-settings" class="view"><div class="card"><b>⚙️ Venice Settings</b><div class="small">Your API key is stored locally in this browser. Avoid using this on shared devices.</div><input id="apiKey" type="password" placeholder="Venice API Key"><div class="flex"><button class="btn btn-primary" onclick="saveKey()">💾 Save API Key</button><button class="btn btn-ghost" onclick="toggleKey()">👁 Show/Hide</button><button class="btn btn-ghost" onclick="clearKey()">🗑️ Clear Key</button><button class="btn btn-ghost" onclick="testKey()">Check Key</button></div><div id="keyStatus" class="small status"></div></div><div class="card"><b>🧹 Local Data</b><div class="small">Image Hub stores settings, characters, and gallery data locally in your browser.</div><div class="flex"><button class="btn btn-ghost" onclick="clearAllData()">Clear All Local Data</button></div></div><div class="card"><b>ℹ️ About Image Hub</b><div class="small">Standalone Venice image generation and editing interface.<br>Text-to-image: Lustify SDXL.<br>Image editing: Qwen Image Edit models.<br>Prompt Lab: Venice chat API.</div></div></div>
 <script>
 const VENICE_BASE='https://api.venice.ai/api/v1';let chars=[],editIndex=-1,selectedChar=null,gallery=[],imgMode='sexy',generatedUrls=[];
