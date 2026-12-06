@@ -202,7 +202,15 @@ function initVideoTools() {
 
   document.getElementById("videoGenerateBtn")
     .addEventListener("click", generateVideo);
+const resumeBtn = document.createElement("button");
+resumeBtn.id = "resumeVideoBtn";
+resumeBtn.className =
+  document.getElementById("videoGenerateBtn").className;
+resumeBtn.textContent = "🔄 Resume Retrieval";
+resumeBtn.disabled = true;
 
+document.getElementById("videoGenerateBtn")
+  .insertAdjacentElement("afterend", resumeBtn);
   loadVideoModels();
   updateVideoButtons();
 }
