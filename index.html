@@ -318,16 +318,19 @@ function initVideoTools() {
   /* Restore pending job after page reload */
 
   loadPendingVideoJob();
-  if (!pendingVideoJob &&
-    !localStorage.getItem("venice_legacy_job_imported_v2")) {
-
-  savePendingVideoJob(
-    "01a24b7d-84fa-7f9e-af1a-2a69ec86e705",
-    "longcat-distilled-image-to-video",
-    {}
+  if (pendingVideoJob) {
+  localStorage.setItem(
+    "venice_previous_video_job",
+    JSON.stringify(pendingVideoJob)
   );
 
-  localStorage.setItem("venice_legacy_job_imported_v2", "yes");
+  localStorage.removeItem(VIDEO_PENDING_JOB_KEY);
+  pendingVideoJob = null;
+
+  localStorage.setItem(
+    "venice_legacy_job_imported_v2",
+    "yes"
+  );
 }
 
   loadVideoModels();
