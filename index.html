@@ -650,6 +650,10 @@ try {
   .trim();
 
   const story = JSON.parse(cleanResult);
+
+if (!Array.isArray(story.scenes) || story.scenes.length === 0) {
+  throw new Error("The story plan contains no scenes.");
+}
   currentStoryPlan = story;
 
   (story.scenes || []).forEach(scene => {
