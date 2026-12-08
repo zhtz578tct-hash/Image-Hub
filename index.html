@@ -48,30 +48,39 @@
 <textarea id="editPrompt" placeholder="Describe edits here. Studio presets can also be added here."></textarea><div class="flex"><button class="btn btn-primary" id="editBtn" style="flex:2" onclick="runImageEdit()">✨ Edit Image</button><button class="btn btn-ghost" onclick="clearEditInputs()">Clear</button></div><div id="editStatus" class="small status" style="margin-top:8px"></div><div class="imgbox" id="editResultBox" style="margin-top:10px"><span class="small">Edited image will appear here</span></div></div></div>
 <div id="view-prompt" class="view"><div class="card"><b>💋 Prompt Lab - Venice Chat</b><br><span class="small">Generate three distinct image prompts. Review and copy any result.</span><br><br><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><input id="labChar" placeholder="Character description (optional)"><input id="labStyle" placeholder="Style e.g. cinematic, photorealistic"></div><div><button class="btn btn-primary" style="width:100%" onclick="genPrompts()">✨ Generate 3 Prompts</button></div></div><textarea id="labExtra" placeholder="Optional scene, mood, or details"></textarea></div><div id="labStatus" class="small status"></div><div id="labResults"></div></div>
 <div id="view-faceswap" class="view"><div class="card"><b>🔄 Face Swap / Hugging Face</b><div class="small">Open external face-swap tools.</div><div class="flex"><button class="btn btn-hf" onclick="openHF('face')">🤗 Face Swap</button><button class="btn btn-ghost" onclick="openHF('roop')">FaceFusion</button><button class="btn btn-ghost" onclick="openHF('inswap')">InSwapper</button></div><div class="small" style="margin-top:10px">Use only images you have permission to edit and follow the selected service's rules.</div></div><div class="card"><b>📸 Face Swap Guide</b><div class="small">1. Upload your source photo in the external tool.<br>2. Upload a face reference you have permission to use.<br>3. Run the swap.<br>4. Download the result.</div></div></div>
+
 <div id="view-video" class="view">
   <div class="card">
-    <b>🎬 Image to Video Generation</b>
+    <b>🎬 AI Video Generation</b>
     <div class="small">
-      Turn a still image into a short animated video using Venice AI.
+      Create animated videos from stories or existing images using Venice AI.
     </div>
 
-    <label class="file-label">
-      📷 Select Source Image
-      <input type="file" id="videoSource" accept="image/*">
-    </label>
+    <label class="small">Generation Mode</label>
+    <select id="videoMode">
+      <option value="image">🖼️ Image to Video</option>
+      <option value="text">✍️ Text to Video (Story)</option>
+    </select>
 
-    <div class="imgbox" id="videoSourcePreview">
-      <span class="small">Your selected image will appear here</span>
+    <div id="videoImageInputGroup">
+      <label class="file-label">
+        📷 Select Source Image
+        <input type="file" id="videoSource" accept="image/*">
+      </label>
+
+      <div class="imgbox" id="videoSourcePreview">
+        <span class="small">Your selected image will appear here</span>
+      </div>
     </div>
 
     <label class="small">Video Model</label>
     <select id="videoModel">
-  <option value="">Loading available video models...</option>
-</select>
+      <option value="">Loading available video models...</option>
+    </select>
 
-    <label class="small">Describe the movement</label>
+    <label class="small" id="videoPromptLabel">Describe the movement</label>
     <textarea id="videoPrompt"
-      placeholder="Describe how you want the subject, clothing, hair, background or camera to move..."></textarea>
+      placeholder="Describe the scene, characters, dialogue and movement..."></textarea>
 
     <label class="small">Duration</label>
     <select id="videoDuration">
@@ -604,10 +613,12 @@ async function generateVideo() {
       result.id ||
       result.data?.queue_id;
 
-    if (!queueId) {
-      throw new Error(
-        "No queue ID returned: " + JSON.stringify(result)
-      );
+    const mode = document.getElementById("videoMode").value;
+
+if (mode === "image" && !videoImageData) {
+  videoMessage("Select a source image first.");
+  return;
+}
     }
 
     /* Save queue details immediately */
