@@ -862,7 +862,12 @@ card.appendChild(editButton);
   });
 
 } catch (error) {
+  currentStoryPlan = null;
+  document.getElementById("approveStoryBtn").disabled = true;
+  status.textContent =
+    "❌ Invalid story plan format. Please analyze again.";
   plan.textContent = result;
+  return;
 }
    document.getElementById("approveStoryBtn").disabled = false;
    document.getElementById("approveStoryBtn").textContent = "✅ Approve Story Plan";
