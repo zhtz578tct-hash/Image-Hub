@@ -1422,7 +1422,13 @@ videoModelsReady = true;
     models.forEach(model => {
       const id = model.id || model.model_id;
 
-      if (!id || !id.includes("text-to-video")) return;
+      if (
+  !id ||
+  (
+    !id.includes("text-to-video") &&
+    !id.includes("reference-to-video")
+  )
+) return;
 
       const option = document.createElement("option");
       option.value = id;
