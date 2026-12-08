@@ -122,7 +122,10 @@
 
     <button id="analyzeStoryBtn">🧠 Analyze Story & Build Scenes</button>
 
-<button id="approveStoryBtn" class="btn btn-green" disabled>
+<button id="clearStoryBtn" class="btn btn-ghost" type="button">
+  🗑️ Clear Story & Scenes
+</button>
+    <button id="approveStoryBtn" class="btn btn-green" disabled>
   ✅ Approve Story Plan
 </button>
 
@@ -1220,6 +1223,57 @@ card.appendChild(editButton);
     button.disabled = false;
   }
 }
+  document.getElementById("clearStoryBtn")
+  .addEventListener("click", async () => {
+    if (storyProductionRunning) {
+      alert("Please wait until production stops.");
+      return;
+    }
+
+    if (!confirm(
+      "Clear the current story, scenes and production queue?"
+    )) return;
+
+    currentStoryPlan = null;
+    storyProductionQueue = [];
+
+    document.getElementById("storyTitle").value = "";
+    document.getElementById("storyScript").value = "";
+    document.getElementById("storyPlan").innerHTML = "";
+
+    document.getElementById("storyStatus").textContent =
+      "Enter a new story to begin.";
+
+    document.getElementById("storyProductionStatus").textContent = "";
+
+    const approveButton =
+      document.getElementById("approveStoryBtn");
+
+    approveButton.disabled = true;
+    approveButton.textContent = "✅ Approve Story Plan";
+
+    localStorage.removeItem("venice_approved_story_plan");
+    saveStoryProductionQueue();
+
+    const db = await openStoryVideoDB();
+
+    const transaction = db.transaction(
+      STORY_VIDEO_STORE,
+      "readwrite"
+    );
+
+    transaction.objectStore(STORY_VIDEO_STORE).clear();
+
+    transaction.oncomplete = () => {
+      db.close();
+      renderStoryProductionQueue();
+    };
+
+    transaction.onerror = () => {
+      db.close();
+      alert("Could not clear saved browser video data.");
+    };
+  });
   document.getElementById("analyzeStoryBtn").addEventListener("click", analyzeStory);
   document.getElementById("approveStoryBtn").addEventListener("click", () => {
   if (!currentStoryPlan || !currentStoryPlan.scenes?.length) {
