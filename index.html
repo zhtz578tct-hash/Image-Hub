@@ -841,6 +841,7 @@ editButton.addEventListener("click", () => {
       inputs.visual_continuity.value.trim();
 
     scene.clip_duration = duration + " seconds";
+    scene.video_prompt = inputs.video_prompt.value.trim();
 
     heading.textContent =
       "🎬 Scene " + scene.scene_number +
@@ -854,6 +855,7 @@ editButton.addEventListener("click", () => {
     addDetail("Camera", scene.camera_direction);
     addDetail("Continuity", scene.visual_continuity);
     addDetail("Duration", scene.clip_duration);
+    addDetail("Video Prompt", scene.video_prompt);
 
     status.textContent =
       "✏️ Scene " + scene.scene_number + " updated.";
