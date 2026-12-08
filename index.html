@@ -620,12 +620,14 @@ async function analyzeStory() {
               "Analyze this story and divide it into chronological scenes. " +
               "Identify characters, locations, actions, dialogue, camera direction, " +
               "visual continuity, suitable clip durations. " +
-"For every scene, create a detailed standalone video_prompt " +
-"ready for direct use in a text-to-video model. Include " +
-"character appearance, setting, actions, camera movement, " +
-"lighting, atmosphere and exact dialogue where applicable. " +
-"Preserve the original story and dialogue. " +
+              "For every scene, create a detailed standalone video_prompt " +
+              "ready for direct use in a text-to-video model. Include " +
+              "character appearance, setting, actions, camera movement, " +
+              "lighting, atmosphere and exact dialogue where applicable. " +
+              "Preserve the original story and dialogue. " +
               "Return a structured scene-by-scene plan in JSON. " +
+              "Every scene MUST include these exact fields: scene_number, location, characters, actions, dialogue, camera_direction, visual_continuity, clip_duration, video_prompt. " +
+              "The video_prompt field must contain a complete, detailed video-generation prompt and must never be omitted. " +
               "Do not generate images or videos.\n\n" +
               "TITLE: " + title + "\n\nSTORY:\n" + script
           }]
