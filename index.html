@@ -1021,7 +1021,9 @@ editButton.addEventListener("click", () => {
     {
       key: "dialogue",
       label: "Dialogue",
-      value: (scene.dialogue || []).join("\n"),
+      value: Array.isArray(scene.dialogue)
+  ? scene.dialogue.join("\n")
+  : (scene.dialogue || ""),
       multiline: true
     },
     {
