@@ -491,6 +491,21 @@ function initializeStoryProductionQueue() {
 
     card.appendChild(heading);
     card.appendChild(sceneStatus);
+    if (item.status !== "completed") {
+    const generateButton = document.createElement("button");
+
+    generateButton.type = "button";
+    generateButton.textContent =
+        "🎬 Generate Scene " + item.scene_number;
+
+    generateButton.className = "btn btn-primary";
+
+    generateButton.addEventListener("click", () => {
+        startStoryProduction(item.scene_number);
+    });
+
+    card.appendChild(generateButton);
+}
 
     if (item.error) {
       const error = document.createElement("p");
@@ -1650,6 +1665,12 @@ function getVideoParameters() {
 }
   async function startStoryProduction(sceneNumber = null) {
   if (storyProductionRunning) return;
+    if (
+    typeof sceneNumber !== "number" &&
+    typeof sceneNumber !== "string"
+) {
+    sceneNumber = null;
+}
 
   if (!storyProductionQueue.length) {
     alert("No production queue available.");
