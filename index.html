@@ -254,6 +254,47 @@ async function getStoryVideoBlob(queueId) {
     transaction.onerror = () => db.close();
   });
 }
+  async function restoreStoryVideoBlobs() {
+  let restored = false;
+
+  for (const item of storyProductionQueue) {
+    if (
+      item.status !== "completed" ||
+      !item.video_storage_key
+    ) {
+      continue;
+    }
+
+    try {
+      const blob = await getStoryVideoBlob(
+        item.video_storage_key
+      );
+
+      if (!blob) continue;
+
+      if (
+        item.video_url &&
+        item.video_url.startsWith("blob:")
+      ) {
+        URL.revokeObjectURL(item.video_url);
+      }
+
+      item.video_url = URL.createObjectURL(blob);
+      restored = true;
+
+    } catch (error) {
+      console.error(
+        "Story video restoration failed:",
+        error
+      );
+    }
+  }
+
+  if (restored) {
+    saveStoryProductionQueue();
+    renderStoryProductionQueue();
+  }
+}
   function saveStoryProductionQueue() {
   try {
     localStorage.setItem(
@@ -1470,7 +1511,15 @@ function getVideoParameters() {
       response.ok &&
       contentType.includes("video/mp4")
     ) {
-      const blob = await response.blob();
+            const blob = await response.blob();
+
+      await saveStoryVideoBlob(
+        sceneRecord.queue_id,
+        blob
+      );
+
+      sceneRecord.video_storage_key =
+        sceneRecord.queue_id;
 
       sceneRecord.video_url =
         URL.createObjectURL(blob);
