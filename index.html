@@ -1332,6 +1332,17 @@ async function loadVideoModels() {
     const models = Array.isArray(data)
       ? data
       : (data.data || data.models || []);
+    document.getElementById("storyProductionStatus").textContent =
+  models.map(model => {
+    const spec = model.model_spec || {};
+    const constraints = spec.constraints || {};
+
+    return (
+      (model.id || model.model_id) +
+      " | Spec: " + Object.keys(spec).join(", ") +
+      " | Constraints: " + Object.keys(constraints).join(", ")
+    );
+  }).join("\n\n");
 
     select.innerHTML = "";
 
