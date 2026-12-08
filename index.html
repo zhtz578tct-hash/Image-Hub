@@ -321,8 +321,21 @@ function initializeStoryProductionQueue() {
 
   if (startButton) {
     startButton.disabled =
+            !storyProductionQueue.some(
+        item =>
+          item.status === "pending" ||
+          (item.status === "failed" && !item.queue_id)
+      );
+  }
+      const resumeButton =
+    document.getElementById("resumeStoryProductionBtn");
+
+  if (resumeButton) {
+    resumeButton.disabled =
       !storyProductionQueue.some(
-        item => item.status === "pending"
+        item =>
+          item.status === "generating" &&
+          !!item.queue_id
       );
   }
 
@@ -1056,7 +1069,10 @@ card.appendChild(editButton);
   button.textContent = "✅ Story Plan Approved";
   button.disabled = true;
 });
-  
+  document.getElementById("startStoryProductionBtn")
+  .addEventListener("click", startStoryProduction);
+  document.getElementById("resumeStoryProductionBtn")
+  .addEventListener("click", startStoryProduction);
 /* ==========================================
    LOAD VIDEO MODELS
    ========================================== */
@@ -1492,11 +1508,16 @@ function getVideoParameters() {
 
   try {
     for (const sceneRecord of storyProductionQueue) {
-      if (
-        sceneRecord.status === "completed" ||
-        sceneRecord.status === "generating"
-      ) {
+            if (sceneRecord.status === "completed") {
         continue;
+      }
+
+      if (
+        sceneRecord.status === "generating" &&
+        !sceneRecord.queue_id
+      ) {
+        sceneRecord.status = "pending";
+        saveStoryProductionQueue();
       }
 
       try {
@@ -1513,7 +1534,10 @@ function getVideoParameters() {
         await retrieveStoryScene(sceneRecord);
 
       } catch (error) {
-        sceneRecord.status = "failed";
+          sceneRecord.status = sceneRecord.queue_id
+          ? "generating"
+          : "failed";
+
         sceneRecord.error = error.message;
 
         saveStoryProductionQueue();
