@@ -263,6 +263,19 @@ function clearPendingVideoJob() {
 
 function initVideoTools() {
   const source = document.getElementById("videoSource");
+  const modeSelect = document.getElementById("videoMode");
+const imageGroup = document.getElementById("videoImageInputGroup");
+
+modeSelect.addEventListener("change", () => {
+  imageGroup.style.display =
+    modeSelect.value === "image" ? "block" : "none";
+
+  videoQuote = null;
+  updateVideoButtons();
+});
+
+imageGroup.style.display =
+  modeSelect.value === "image" ? "block" : "none";
 
   source.addEventListener("change", async () => {
     const file = source.files[0];
@@ -513,10 +526,12 @@ function getVideoParameters() {
    ========================================== */
 
 async function quoteVideo() {
-  if (!videoImageData) {
-    videoMessage("Select a source image first.");
-    return;
-  }
+  const mode = document.getElementById("videoMode").value;
+
+if (mode === "image" && !videoImageData) {
+  videoMessage("Select a source image first.");
+  return;
+}
 
   if (pendingVideoJob) {
     videoMessage(
