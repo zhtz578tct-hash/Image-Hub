@@ -1648,7 +1648,7 @@ function getVideoParameters() {
     " retrieval timed out. Queue ID: " + queueId
   );
 }
-  async function startStoryProduction() {
+  async function startStoryProduction(sceneNumber = null) {
   if (storyProductionRunning) return;
 
   if (!storyProductionQueue.length) {
@@ -1677,6 +1677,12 @@ function getVideoParameters() {
 
   try {
     for (const sceneRecord of storyProductionQueue) {
+          if (
+        sceneNumber !== null &&
+        Number(sceneRecord.scene_number) !== Number(sceneNumber)
+    ) {
+        continue;
+    }
             if (sceneRecord.status === "completed") {
         continue;
       }
