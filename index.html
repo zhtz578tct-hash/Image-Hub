@@ -140,6 +140,13 @@
   </p>
 
     <label class="small">Story Video Generation Model</label>
+  <input
+  type="search"
+  id="storyVideoModelSearch"
+  placeholder="Search models (Minimax, Wan, Kling...)"
+  autocomplete="off"
+  style="width:100%; margin:8px 0;"
+>
   <select id="storyVideoModel">
     <option value="">Loading text-to-video models...</option>
   </select>
@@ -166,6 +173,7 @@
 <script>
 const VENICE_BASE='https://api.venice.ai/api/v1';let chars=[],editIndex=-1,selectedChar=null,gallery=[],imgMode='sexy',generatedUrls=[];
   let currentStoryPlan = null;
+  let storyVideoModelOptions = [];
 let storyProductionQueue = [];
   let storyProductionRunning = false;
 const STORY_QUEUE_STORAGE_KEY = "venice_story_production_queue";
@@ -1339,7 +1347,7 @@ async function loadVideoModels() {
 
 models.forEach(model => {
   const id = model.id || model.model_id;
-
+  
   if (!id) return;
 
   if (mode === "text" && !id.includes("text-to-video")) return;
@@ -1383,6 +1391,7 @@ videoModelsReady = true;
 }
   async function loadStoryVideoModels() {
   const select = document.getElementById("storyVideoModel");
+    storyVideoModelOptions = [];
 
   try {
     const response = await fetch(
@@ -1418,6 +1427,10 @@ videoModelsReady = true;
     !id.includes("reference-to-video")
   )
 ) return;
+      storyVideoModelOptions.push({
+  id: id,
+  name: model.name || id
+});
 
       const option = document.createElement("option");
       option.value = id;
@@ -1428,6 +1441,27 @@ videoModelsReady = true;
       select.appendChild(option);
     });
 
+   const searchInput = document.getElementById("storyVideoModelSearch");
+
+if (searchInput) {
+  searchInput.addEventListener("input", () => {
+    const query = searchInput.value.trim().toLowerCase();
+
+    const filtered = storyVideoModelOptions.filter(model =>
+      model.name.toLowerCase().includes(query) ||
+      model.id.toLowerCase().includes(query)
+    );
+
+    select.innerHTML = "";
+
+    filtered.forEach(model => {
+      const option = document.createElement("option");
+      option.value = model.id;
+      option.textContent = model.name + " (" + model.id + ")";
+      select.appendChild(option);
+    });
+  });
+}
     if (!select.options.length) {
       throw new Error("No text-to-video models returned by Venice.");
     }
