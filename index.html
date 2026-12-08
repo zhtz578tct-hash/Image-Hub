@@ -1128,6 +1128,56 @@ videoModelsReady = true;
 
   updateVideoButtons();
 }
+  async function loadStoryVideoModels() {
+  const select = document.getElementById("storyVideoModel");
+
+  try {
+    const response = await fetch(
+      VENICE_BASE + "/models?type=video",
+      {
+        headers: {
+          "Authorization": "Bearer " + getKey()
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data?.error?.message || "Model loading failed"
+      );
+    }
+
+    const models = Array.isArray(data)
+      ? data
+      : (data.data || data.models || []);
+
+    select.innerHTML = "";
+
+    models.forEach(model => {
+      const id = model.id || model.model_id;
+
+      if (!id || !id.includes("text-to-video")) return;
+
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = model.name
+        ? model.name + " (" + id + ")"
+        : id;
+
+      select.appendChild(option);
+    });
+
+    if (!select.options.length) {
+      throw new Error("No text-to-video models returned by Venice.");
+    }
+
+  } catch (error) {
+    select.innerHTML = '<option value="">Unable to load models</option>';
+    console.error("Story video model loading failed:", error);
+  }
+}
 
 /* ==========================================
    VIDEO PARAMETERS
