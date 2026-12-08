@@ -122,6 +122,10 @@
 
     <button id="analyzeStoryBtn">🧠 Analyze Story & Build Scenes</button>
 
+<button id="approveStoryBtn" class="btn btn-green" disabled>
+  ✅ Approve Story Plan
+</button>
+
     <p id="storyStatus" class="small">Your story plan will appear here after analysis.</p>
     <div id="storyPlan"></div>
   </div>
@@ -129,6 +133,7 @@
 <div id="view-settings" class="view"><div class="card"><b>⚙️ Venice Settings</b><div class="small">Your API key is stored locally in this browser. Avoid using this on shared devices.</div><input id="apiKey" type="password" placeholder="Venice API Key"><div class="flex"><button class="btn btn-primary" onclick="saveKey()">💾 Save API Key</button><button class="btn btn-ghost" onclick="toggleKey()">👁 Show/Hide</button><button class="btn btn-ghost" onclick="clearKey()">🗑️ Clear Key</button><button class="btn btn-ghost" onclick="testKey()">Check Key</button></div><div id="keyStatus" class="small status"></div></div><div class="card"><b>🧹 Local Data</b><div class="small">Image Hub stores settings, characters, and gallery data locally in your browser.</div><div class="flex"><button class="btn btn-ghost" onclick="clearAllData()">Clear All Local Data</button></div></div><div class="card"><b>ℹ️ About Image Hub</b><div class="small">Standalone Venice image generation and editing interface.<br>Text-to-image: Lustify SDXL.<br>Image editing: Qwen Image Edit models.<br>Prompt Lab: Venice chat API.</div></div></div>
 <script>
 const VENICE_BASE='https://api.venice.ai/api/v1';let chars=[],editIndex=-1,selectedChar=null,gallery=[],imgMode='sexy',generatedUrls=[];
+  let currentStoryPlan = null;
 function getKey(){return document.getElementById('apiKey')?.value.trim()||localStorage.getItem('venice_api_key')||''}
 function showTab(t){document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.tab===t));document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));const target=document.getElementById('view-'+t);if(target)target.classList.add('active');window.scrollTo(0,0)}
 document.addEventListener('DOMContentLoaded',()=>{document.getElementById('tabs').addEventListener('click',e=>{const tab=e.target.closest('.tab');if(tab?.dataset.tab)showTab(tab.dataset.tab)});init()});
@@ -523,6 +528,7 @@ try {
   .trim();
 
   const story = JSON.parse(cleanResult);
+  currentStoryPlan = story;
 
   (story.scenes || []).forEach(scene => {
     const card = document.createElement("div");
@@ -736,6 +742,8 @@ card.appendChild(editButton);
 } catch (error) {
   plan.textContent = result;
 }
+   document.getElementById("approveStoryBtn").disabled = false;
+   document.getElementById("approveStoryBtn").textContent = "✅ Approve Story Plan";
     status.textContent = "✅ Story analysis completed. Review the scene plan.";
 
   } catch (error) {
@@ -745,6 +753,28 @@ card.appendChild(editButton);
   }
 }
   document.getElementById("analyzeStoryBtn").addEventListener("click", analyzeStory);
+  document.getElementById("approveStoryBtn").addEventListener("click", () => {
+  if (!currentStoryPlan || !currentStoryPlan.scenes?.length) {
+    alert("Please analyze your story first.");
+    return;
+  }
+
+  localStorage.setItem(
+    "venice_approved_story_plan",
+    JSON.stringify({
+      title: document.getElementById("storyTitle").value.trim(),
+      plan: currentStoryPlan,
+      approvedAt: new Date().toISOString()
+    })
+  );
+
+  document.getElementById("storyStatus").textContent =
+    "✅ Story plan approved and saved on this device. No video has been generated.";
+
+  const button = document.getElementById("approveStoryBtn");
+  button.textContent = "✅ Story Plan Approved";
+  button.disabled = true;
+});
   
 /* ==========================================
    LOAD VIDEO MODELS
