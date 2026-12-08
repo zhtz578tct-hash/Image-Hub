@@ -376,7 +376,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
   init();
 });
-function init(){const k=localStorage.getItem('venice_api_key');if(k)document.getElementById('apiKey').value=k;loadChars();loadGallery();setMode('sexy');updatePreview();initVideoTools();document.getElementById('imgPrompt').addEventListener('input',updatePreview)}
+function init(){const k=localStorage.getItem('venice_api_key');if(k)document.getElementById('apiKey').value=k;loadChars();loadGallery();setMode('sexy');updatePreview();initVideoTools();loadStoryVideoModels();document.getElementById('imgPrompt').addEventListener('input',updatePreview)}
 function randomSeed(){document.getElementById('charSeed').value=Math.floor(Math.random()*900000)+10000}
 function cancelEdit(){editIndex=-1;['charName','charSeed','charFace','charBody'].forEach(id=>document.getElementById(id).value='');document.getElementById('charStatus').textContent='Edit cancelled'}
 function clearChars(){if(!confirm('Clear all saved characters?'))return;chars=[];localStorage.setItem('venice_chars_ultra','[]');selectedChar=null;loadChars();document.getElementById('selectedInfo').textContent='No character selected'}
