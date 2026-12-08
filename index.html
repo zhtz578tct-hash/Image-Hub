@@ -517,9 +517,10 @@ async function analyzeStory() {
 
 try {
   const cleanResult = result
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/i, "");
+  .trim()
+  .replace(/^```(?:json)?\s*/i, "")
+  .replace(/\s*```$/i, "")
+  .trim();
 
   const story = JSON.parse(cleanResult);
 
