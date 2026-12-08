@@ -661,6 +661,15 @@ try {
 if (!Array.isArray(story.scenes) || story.scenes.length === 0) {
   throw new Error("The story plan contains no scenes.");
 }
+  if (story.scenes.some(scene =>
+  !scene.video_prompt ||
+  typeof scene.video_prompt !== "string" ||
+  !scene.video_prompt.trim()
+)) {
+  throw new Error(
+    "One or more scenes are missing their Video Generation Prompt. Please analyze the story again."
+  );
+}
   currentStoryPlan = story;
 
   (story.scenes || []).forEach(scene => {
