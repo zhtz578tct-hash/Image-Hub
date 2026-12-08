@@ -361,7 +361,7 @@ function videoMessage(message) {
 function updateVideoButtons() {
   const ready =
     !!getKey() &&
-    !!videoImageData &&
+    (document.getElementById("videoMode").value === "text" || !!videoImageData) &&
     !!document.getElementById("videoModel").value &&
     !videoGenerating &&
     !pendingVideoJob;
@@ -572,10 +572,12 @@ async function generateVideo() {
     return;
   }
 
-  if (!videoImageData) {
-    videoMessage("Select a source image first.");
-    return;
-  }
+  const mode = document.getElementById("videoMode").value;
+
+if (mode === "image" && !videoImageData) {
+  videoMessage("Select a source image first.");
+  return;
+}
 
   if (!prompt) {
     videoMessage("Describe the movement first.");
@@ -602,7 +604,7 @@ async function generateVideo() {
     const payload = {
       ...params,
       prompt: prompt,
-      image_url: videoImageData,
+      ...(mode === "image" ? { image_url: videoImageData } : {}),
       consents: {}
     };
 
