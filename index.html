@@ -164,6 +164,7 @@
 const VENICE_BASE='https://api.venice.ai/api/v1';let chars=[],editIndex=-1,selectedChar=null,gallery=[],imgMode='sexy',generatedUrls=[];
   let currentStoryPlan = null;
 let storyProductionQueue = [];
+  let storyProductionRunning = false;
 const STORY_QUEUE_STORAGE_KEY = "venice_story_production_queue";
   function saveStoryProductionQueue() {
   try {
@@ -1223,6 +1224,328 @@ function getVideoParameters() {
     resolution: resolution,
     aspect_ratio: "16:9"
   };
+}
+  async function quoteStoryScene(scene) {
+  const params = getStoryVideoParameters(scene);
+
+  const result = await videoAPI(
+    "/video/quote",
+    params
+  );
+
+  if (result.quote === undefined) {
+    throw new Error(
+      "No price quote returned for Scene " +
+      scene.scene_number
+    );
+  }
+
+  return {
+    params: params,
+    quote: result.quote
+  };
+}
+  async function generateStoryScene(sceneRecord) {
+  const scene = sceneRecord.scene;
+  const status = document.getElementById(
+    "storyProductionStatus"
+  );
+
+  if (!scene.video_prompt || !scene.video_prompt.trim()) {
+    throw new Error(
+      "Scene " + sceneRecord.scene_number +
+      " has no valid video prompt."
+    );
+  }
+
+  status.textContent =
+    "💰 Checking price for Scene " +
+    sceneRecord.scene_number + "...";
+
+  const quoteResult = await quoteStoryScene(scene);
+
+  status.textContent =
+    "🎬 Submitting Scene " +
+    sceneRecord.scene_number +
+    " | Estimated price: $" +
+    Number(quoteResult.quote).toFixed(4) + " USD";
+
+  const result = await videoAPI(
+    "/video/queue",
+    {
+      ...quoteResult.params,
+      prompt: scene.video_prompt,
+      consents: {}
+    }
+  );
+
+  const queueId =
+    result.queue_id ||
+    result.id ||
+    result.data?.queue_id;
+
+  if (!queueId) {
+    throw new Error(
+      "Venice did not return a queue ID for Scene " +
+      sceneRecord.scene_number
+    );
+  }
+
+  sceneRecord.model = quoteResult.params.model;
+  sceneRecord.queue_id = queueId;
+  sceneRecord.download_url =
+    result.download_url ||
+    result.data?.download_url ||
+    "";
+
+  sceneRecord.status = "generating";
+  sceneRecord.error = "";
+
+  saveStoryProductionQueue();
+  renderStoryProductionQueue();
+
+  status.textContent =
+    "⏳ Scene " + sceneRecord.scene_number +
+    " submitted. Queue ID: " + queueId;
+
+  return result;
+}
+  async function retrieveStoryScene(sceneRecord) {
+  const statusElement = document.getElementById(
+    "storyProductionStatus"
+  );
+
+  const queueId = sceneRecord.queue_id;
+  const model = sceneRecord.model;
+
+  if (!queueId || !model) {
+    throw new Error(
+      "Missing queue ID or model for Scene " +
+      sceneRecord.scene_number
+    );
+  }
+
+  for (let attempt = 1; attempt <= 90; attempt++) {
+    await new Promise(resolve =>
+      setTimeout(resolve, 5000)
+    );
+
+    let response;
+
+    try {
+      response = await fetch(
+        VENICE_BASE + "/video/retrieve",
+        {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + getKey(),
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: model,
+            queue_id: queueId,
+            delete_media_on_completion: false
+          })
+        }
+      );
+
+    } catch (error) {
+      statusElement.textContent =
+        "Network error retrieving Scene " +
+        sceneRecord.scene_number +
+        ". Retrying " + attempt + "/90.";
+
+      continue;
+    }
+
+    const contentType =
+      (response.headers.get("content-type") || "")
+        .toLowerCase();
+
+    if (
+      response.ok &&
+      contentType.includes("video/mp4")
+    ) {
+      const blob = await response.blob();
+
+      sceneRecord.video_url =
+        URL.createObjectURL(blob);
+
+      sceneRecord.status = "completed";
+      sceneRecord.error = "";
+
+      saveStoryProductionQueue();
+      renderStoryProductionQueue();
+
+      statusElement.textContent =
+        "✅ Scene " + sceneRecord.scene_number +
+        " completed.";
+
+      return;
+    }
+
+    const raw = await response.text();
+
+    let data = {};
+
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = { message: raw };
+    }
+
+    if ([500, 502, 503].includes(response.status)) {
+      statusElement.textContent =
+        "Venice temporarily unavailable. Retrying Scene " +
+        sceneRecord.scene_number + "...";
+
+      await new Promise(resolve =>
+        setTimeout(resolve, 10000)
+      );
+
+      continue;
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        "HTTP " + response.status + ": " +
+        (
+          data.error?.message ||
+          data.message ||
+          raw
+        )
+      );
+    }
+
+    const videoStatus =
+      String(data.status || "").toUpperCase();
+
+    if (videoStatus === "COMPLETED") {
+      const downloadURL =
+        data.download_url ||
+        data.data?.download_url ||
+        sceneRecord.download_url;
+
+      if (!downloadURL) {
+        throw new Error(
+          "Scene completed but no download URL was returned."
+        );
+      }
+
+      sceneRecord.download_url = downloadURL;
+      sceneRecord.video_url = downloadURL;
+      sceneRecord.status = "completed";
+      sceneRecord.error = "";
+
+      saveStoryProductionQueue();
+      renderStoryProductionQueue();
+
+      statusElement.textContent =
+        "✅ Scene " + sceneRecord.scene_number +
+        " completed.";
+
+      return;
+    }
+
+    if (videoStatus && videoStatus !== "PROCESSING") {
+      throw new Error(
+        "Unexpected Venice status: " + videoStatus
+      );
+    }
+
+    statusElement.textContent =
+      "⏳ Scene " + sceneRecord.scene_number +
+      " processing... " + attempt + "/90";
+  }
+
+  throw new Error(
+    "Scene " + sceneRecord.scene_number +
+    " retrieval timed out. Queue ID: " + queueId
+  );
+}
+  async function startStoryProduction() {
+  if (storyProductionRunning) return;
+
+  if (!storyProductionQueue.length) {
+    alert("No production queue available.");
+    return;
+  }
+
+  if (!getKey()) {
+    alert("Please add your Venice API key in Settings.");
+    showTab("settings");
+    return;
+  }
+
+  if (!document.getElementById("storyVideoModel").value) {
+    alert("Please select a Story Video Generation Model.");
+    return;
+  }
+
+  storyProductionRunning = true;
+
+  const button = document.getElementById(
+    "startStoryProductionBtn"
+  );
+
+  button.disabled = true;
+
+  try {
+    for (const sceneRecord of storyProductionQueue) {
+      if (
+        sceneRecord.status === "completed" ||
+        sceneRecord.status === "generating"
+      ) {
+        continue;
+      }
+
+      try {
+        sceneRecord.status = "generating";
+        sceneRecord.error = "";
+
+        saveStoryProductionQueue();
+        renderStoryProductionQueue();
+
+        if (!sceneRecord.queue_id) {
+          await generateStoryScene(sceneRecord);
+        }
+
+        await retrieveStoryScene(sceneRecord);
+
+      } catch (error) {
+        sceneRecord.status = "failed";
+        sceneRecord.error = error.message;
+
+        saveStoryProductionQueue();
+        renderStoryProductionQueue();
+
+        document.getElementById(
+          "storyProductionStatus"
+        ).textContent =
+          "❌ Scene " + sceneRecord.scene_number +
+          " failed: " + error.message;
+
+        break;
+      }
+    }
+
+    const pending = storyProductionQueue.some(
+      item =>
+        item.status === "pending" ||
+        item.status === "failed" ||
+        item.status === "generating"
+    );
+
+    document.getElementById(
+      "storyProductionStatus"
+    ).textContent = pending
+      ? "⚠️ Production paused. You can resume unfinished scenes."
+      : "🎉 All story scenes completed successfully.";
+
+  } finally {
+    storyProductionRunning = false;
+    renderStoryProductionQueue();
+  }
 }
   function updateVideoResolutions() {
     const model = document.getElementById("videoModel").value;
