@@ -549,10 +549,62 @@ try {
     addDetail("Continuity", scene.visual_continuity);
     addDetail("Duration", scene.clip_duration);
     const editButton = document.createElement("button");
-    editButton.type = "button";
-    editButton.textContent = "✏️ Edit Scene";
-    editButton.className = "btn";
-    card.appendChild(editButton);
+editButton.type = "button";
+editButton.textContent = "✏️ Edit Scene";
+editButton.className = "btn";
+
+editButton.addEventListener("click", () => {
+  const location = prompt("Scene location:", scene.location || "");
+  if (location === null) return;
+
+  const characters = prompt(
+    "Characters (separate names with commas):",
+    (scene.characters || []).join(", ")
+  );
+  if (characters === null) return;
+
+  const actions = prompt(
+    "Scene actions:",
+    (scene.actions || []).join("\n")
+  );
+  if (actions === null) return;
+
+  const dialogue = prompt(
+    "Dialogue:",
+    (scene.dialogue || []).join("\n")
+  );
+  if (dialogue === null) return;
+
+  const camera = prompt(
+    "Camera direction:",
+    scene.camera_direction || ""
+  );
+  if (camera === null) return;
+
+  const continuity = prompt(
+    "Visual continuity:",
+    scene.visual_continuity || ""
+  );
+  if (continuity === null) return;
+
+  const duration = prompt(
+    "Clip duration in seconds:",
+    String(parseInt(scene.clip_duration, 10) || 10)
+  );
+  if (duration === null) return;
+
+  scene.location = location;
+  scene.characters = characters.split(",").map(v => v.trim()).filter(Boolean);
+  scene.actions = actions.split("\n").map(v => v.trim()).filter(Boolean);
+  scene.dialogue = dialogue.split("\n").map(v => v.trim()).filter(Boolean);
+  scene.camera_direction = camera;
+  scene.visual_continuity = continuity;
+  scene.clip_duration = Number(duration) + " seconds";
+
+  status.textContent = "✏️ Scene " + scene.scene_number + " updated. Re-analyze to refresh the display.";
+});
+
+card.appendChild(editButton);
 
     plan.appendChild(card);
   });
