@@ -258,6 +258,19 @@ function initializeStoryProductionQueue() {
     return;
   }
 
+    const existingQueue = storyProductionQueue;
+
+  if (
+    existingQueue.length === currentStoryPlan.scenes.length &&
+        existingQueue.every((item, index) =>
+      item.scene_number ===
+        currentStoryPlan.scenes[index].scene_number &&
+      JSON.stringify(item.scene) ===
+        JSON.stringify(currentStoryPlan.scenes[index])
+    )
+  ) {
+    return;
+  }
   storyProductionQueue = currentStoryPlan.scenes.map(scene => ({
     scene_number: scene.scene_number,
     status: "pending",
@@ -274,36 +287,63 @@ function initializeStoryProductionQueue() {
 
   list.innerHTML = "";
 
-  if (
-    !currentStoryPlan ||
-    !Array.isArray(currentStoryPlan.scenes) ||
-    !currentStoryPlan.scenes.length
-  ) {
-    status.textContent = "Approve a story plan before starting production.";
+  if (!storyProductionQueue.length) {
+    status.textContent =
+      "Approve a story plan before starting production.";
     return;
   }
 
-  status.textContent =
-    "📋 " + currentStoryPlan.scenes.length +
-    " scenes ready for production.";
+  const completed = storyProductionQueue.filter(
+    item => item.status === "completed"
+  ).length;
 
-  currentStoryPlan.scenes.forEach((scene, index) => {
+  const failed = storyProductionQueue.filter(
+    item => item.status === "failed"
+  ).length;
+
+  status.textContent =
+    "📋 " + storyProductionQueue.length +
+    " scenes | ✅ " + completed +
+    " completed | ❌ " + failed + " failed";
+
+  storyProductionQueue.forEach((item, index) => {
     const card = document.createElement("div");
     card.className = "card";
 
     const heading = document.createElement("h4");
     heading.textContent =
-      "🎬 Scene " + (scene.scene_number || index + 1);
-
-    const location = document.createElement("p");
-    location.textContent = "Location: " + (scene.location || "Not specified");
+      "🎬 Scene " + (item.scene_number || index + 1);
 
     const sceneStatus = document.createElement("p");
-    sceneStatus.textContent = "⏳ Status: Pending";
+
+    const statusIcons = {
+      pending: "⏳ Pending",
+      generating: "🔄 Generating",
+      completed: "✅ Completed",
+      failed: "❌ Failed"
+    };
+
+    sceneStatus.textContent =
+      "Status: " +
+      (statusIcons[item.status] || "❓ Unknown");
 
     card.appendChild(heading);
-    card.appendChild(location);
     card.appendChild(sceneStatus);
+
+    if (item.error) {
+      const error = document.createElement("p");
+      error.textContent = "Error: " + item.error;
+      card.appendChild(error);
+    }
+
+    if (item.video_url) {
+      const videoLink = document.createElement("a");
+      videoLink.href = item.video_url;
+      videoLink.target = "_blank";
+      videoLink.rel = "noopener";
+      videoLink.textContent = "▶️ Open Generated Video";
+      card.appendChild(videoLink);
+    }
 
     list.appendChild(card);
   });
@@ -986,6 +1026,8 @@ card.appendChild(editButton);
       approvedAt: new Date().toISOString()
     })
   );
+      initializeStoryProductionQueue();
+      renderStoryProductionQueue();
 
   document.getElementById("storyStatus").textContent =
     "✅ Story plan approved and saved on this device. No video has been generated.";
