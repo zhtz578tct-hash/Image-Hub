@@ -516,6 +516,9 @@ function showTab(t){document.querySelectorAll('.tab').forEach(el=>el.classList.t
 document.addEventListener('DOMContentLoaded',()=>{
   restoreApprovedStoryPlan();
   loadStoryProductionQueue();
+    if (!storyProductionQueue.length && currentStoryPlan) {
+    initializeStoryProductionQueue();
+  }
   restoreStoryVideoBlobs();
   renderStoryProductionQueue();
 
