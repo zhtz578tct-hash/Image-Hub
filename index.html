@@ -760,20 +760,19 @@ editButton.addEventListener("click", () => {
       multiline: true
     },
     {
-      {
-  key: "clip_duration",
-  label: "Clip duration (seconds)",
-  value: String(
-    parseInt(scene.clip_duration, 10) || 10
-  ),
-  multiline: false
-},
-{
-  key: "video_prompt",
-  label: "Video Generation Prompt",
-  value: scene.video_prompt || "",
-  multiline: true
-}
+      key: "clip_duration",
+      label: "Clip duration (seconds)",
+      value: String(
+        parseInt(scene.clip_duration, 10) || 10
+      ),
+      multiline: false
+    },
+    {
+      key: "video_prompt",
+      label: "Video Generation Prompt",
+      value: scene.video_prompt || "",
+      multiline: true
+    }
   ];
 
   const inputs = {};
