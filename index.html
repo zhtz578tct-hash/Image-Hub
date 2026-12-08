@@ -143,6 +143,9 @@
   <p id="storyQueueStatus" class="small">
     Approve a story plan before starting production.
   </p>
+    <p id="storyProductionStatus" class="small status">
+    Story production is ready.
+  </p>
 
   <div id="storyQueueList"></div>
 
@@ -275,9 +278,12 @@ function initializeStoryProductionQueue() {
   ) {
     return;
   }
-  storyProductionQueue = currentStoryPlan.scenes.map(scene => ({
+    storyProductionQueue = currentStoryPlan.scenes.map(scene => ({
     scene_number: scene.scene_number,
     status: "pending",
+    model: "",
+    queue_id: "",
+    download_url: "",
     video_url: "",
     error: "",
     scene: JSON.parse(JSON.stringify(scene))
@@ -1197,6 +1203,26 @@ function getVideoParameters() {
   }
 
   return params;
+}
+  function getStoryVideoParameters(scene) {
+  const model =
+    document.getElementById("storyVideoModel").value;
+
+  const seconds =
+    parseInt(scene.clip_duration, 10) || 10;
+
+  const duration = seconds <= 5 ? "5s" : "10s";
+
+  const resolution = model.includes("minimax-h3")
+    ? "768P"
+    : "720p";
+
+  return {
+    model: model,
+    duration: duration,
+    resolution: resolution,
+    aspect_ratio: "16:9"
+  };
 }
   function updateVideoResolutions() {
     const model = document.getElementById("videoModel").value;
