@@ -939,15 +939,51 @@ function showGeneratedVideo(url) {
 
   box.appendChild(video);
 
-  const link = document.createElement("a");
+  const saveButton = document.createElement("button");
 
-  link.href = url;
-  link.target = "_blank";
-  link.rel = "noopener";
-  link.className = "btn btn-primary";
-  link.textContent = "⬇️ Open / Download Video";
+saveButton.className = "btn btn-primary";
+saveButton.textContent = "📁 Save Video to Files";
 
-  box.appendChild(link);
+saveButton.onclick = async () => {
+  try {
+    saveButton.textContent = "Preparing video...";
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("Unable to download video.");
+    }
+
+    const blob = await response.blob();
+
+    const file = new File(
+      [blob],
+      "Venice-Generated-Video.mp4",
+      { type: "video/mp4" }
+    );
+
+    if (
+      navigator.canShare &&
+      navigator.canShare({ files: [file] })
+    ) {
+      await navigator.share({
+        files: [file],
+        title: "Generated Video"
+      });
+    } else {
+      throw new Error("File sharing is not supported here.");
+    }
+
+  } catch (error) {
+    videoMessage(
+      "Unable to open Save to Files: " + error.message
+    );
+  } finally {
+    saveButton.textContent = "📁 Save Video to Files";
+  }
+};
+
+box.appendChild(saveButton);
 }
 
 </script></body></html>
