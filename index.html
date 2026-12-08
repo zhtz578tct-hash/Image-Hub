@@ -925,7 +925,11 @@ try {
   .replace(/\s*```$/i, "")
   .trim();
 
-  const story = JSON.parse(cleanResult);
+  const parsedStory = JSON.parse(cleanResult);
+
+const story = Array.isArray(parsedStory)
+  ? { scenes: parsedStory }
+  : parsedStory;
 
 if (!Array.isArray(story.scenes) || story.scenes.length === 0) {
   throw new Error("The story plan contains no scenes.");
