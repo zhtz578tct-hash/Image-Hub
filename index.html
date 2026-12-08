@@ -538,9 +538,9 @@ function getVideoParameters() {
     const model = document.getElementById("videoModel").value;
     const select = document.getElementById("videoResolution");
 
-  const resolutions = model.includes("minimax-h3-max")
-    ? ["480P", "768P", "1080P"]
-    : ["720p", "1080p"];
+  const resolutions = model.includes("minimax-h3")
+  ? ["768P", "2K"]
+  : ["720p", "1080p"];
 
   const current = select.value;
 
