@@ -894,6 +894,10 @@ async function analyzeStory() {
               "character appearance, setting, actions, camera movement, " +
               "lighting, atmosphere and exact dialogue where applicable. " +
               "Preserve the original story and dialogue. " +
+              "Write all scene fields in English except dialogue. " +
+              "Preserve dialogue in its original language without translating it. " +
+              "For Hindi dialogue, use natural, idiomatic, native conversational Hindi in Devanagari, with authentic Indian Hindi phrasing, rhythm, intonation and pronunciation. " +
+              "Avoid literal English-to-Hindi translations, unnatural sentence structures, and an English-speaking accent imitating Hindi. " +
               "Return a structured scene-by-scene plan in JSON. " +
               "Every scene MUST include these exact fields: scene_number, location, characters, actions, dialogue, camera_direction, visual_continuity, clip_duration, video_prompt. " +
               "The video_prompt field must contain a complete, detailed video-generation prompt and must never be omitted. " +
