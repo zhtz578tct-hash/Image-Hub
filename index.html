@@ -109,6 +109,23 @@
     </div>
   </div>
 </div>
+<div id="view-story" class="view">
+  <div class="card">
+    <b>🎬 AI Story-to-Video Studio</b>
+    <p class="small">Turn your complete story or script into a sequence of video scenes.</p>
+
+    <label class="small">Story Title</label>
+    <input id="storyTitle" type="text" placeholder="Enter your story title">
+
+    <label class="small">Paste Your Complete Story / Script</label>
+    <textarea id="storyScript" rows="10" placeholder="Paste your complete story here..."></textarea>
+
+    <button id="analyzeStoryBtn" disabled>🧠 Analyze Story & Build Scenes</button>
+
+    <p id="storyStatus" class="small">Your story plan will appear here after analysis.</p>
+    <div id="storyPlan"></div>
+  </div>
+</div>
 <div id="view-settings" class="view"><div class="card"><b>⚙️ Venice Settings</b><div class="small">Your API key is stored locally in this browser. Avoid using this on shared devices.</div><input id="apiKey" type="password" placeholder="Venice API Key"><div class="flex"><button class="btn btn-primary" onclick="saveKey()">💾 Save API Key</button><button class="btn btn-ghost" onclick="toggleKey()">👁 Show/Hide</button><button class="btn btn-ghost" onclick="clearKey()">🗑️ Clear Key</button><button class="btn btn-ghost" onclick="testKey()">Check Key</button></div><div id="keyStatus" class="small status"></div></div><div class="card"><b>🧹 Local Data</b><div class="small">Image Hub stores settings, characters, and gallery data locally in your browser.</div><div class="flex"><button class="btn btn-ghost" onclick="clearAllData()">Clear All Local Data</button></div></div><div class="card"><b>ℹ️ About Image Hub</b><div class="small">Standalone Venice image generation and editing interface.<br>Text-to-image: Lustify SDXL.<br>Image editing: Qwen Image Edit models.<br>Prompt Lab: Venice chat API.</div></div></div>
 <script>
 const VENICE_BASE='https://api.venice.ai/api/v1';let chars=[],editIndex=-1,selectedChar=null,gallery=[],imgMode='sexy',generatedUrls=[];
