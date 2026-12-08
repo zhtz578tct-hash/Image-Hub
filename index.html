@@ -189,7 +189,8 @@ const VENICE_BASE='https://api.venice.ai/api/v1';let chars=[],editIndex=-1,selec
         ["Dialogue", scene.dialogue],
         ["Camera", scene.camera_direction],
         ["Continuity", scene.visual_continuity],
-        ["Duration", scene.clip_duration]
+        ["Duration", scene.clip_duration],
+        ["Video Prompt", scene.video_prompt]
       ].forEach(([label, value]) => {
         if (!value || (Array.isArray(value) && !value.length)) return;
 
