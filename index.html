@@ -271,6 +271,7 @@ modeSelect.addEventListener("change", () => {
     modeSelect.value === "image" ? "block" : "none";
 
   videoQuote = null;
+  loadVideoModels();
   updateVideoButtons();
 });
 
@@ -461,10 +462,15 @@ async function loadVideoModels() {
 
     select.innerHTML = "";
 
-    models.forEach(model => {
-      const id = model.id || model.model_id;
+    const mode = document.getElementById("videoMode").value;
 
-      if (!id) return;
+models.forEach(model => {
+  const id = model.id || model.model_id;
+
+  if (!id) return;
+
+  if (mode === "text" && !id.includes("text-to-video")) return;
+  if (mode === "image" && !id.includes("image-to-video")) return;
 
       const option = document.createElement("option");
 
