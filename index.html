@@ -619,8 +619,12 @@ async function analyzeStory() {
               "Act as a professional film story director. " +
               "Analyze this story and divide it into chronological scenes. " +
               "Identify characters, locations, actions, dialogue, camera direction, " +
-              "visual continuity, suitable clip durations, and a detailed video_prompt field for every scene. " +
-              "Preserve the original story and dialogue. " +
+              "visual continuity, suitable clip durations. " +
+"For every scene, create a detailed standalone video_prompt " +
+"ready for direct use in a text-to-video model. Include " +
+"character appearance, setting, actions, camera movement, " +
+"lighting, atmosphere and exact dialogue where applicable. " +
+"Preserve the original story and dialogue. " +
               "Return a structured scene-by-scene plan in JSON. " +
               "Do not generate images or videos.\n\n" +
               "TITLE: " + title + "\n\nSTORY:\n" + script
