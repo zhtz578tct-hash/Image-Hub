@@ -615,14 +615,6 @@ if (mode === "image" && !videoImageData) {
       result.id ||
       result.data?.queue_id;
 
-    const mode = document.getElementById("videoMode").value;
-
-if (mode === "image" && !videoImageData) {
-  videoMessage("Select a source image first.");
-  return;
-}
-    }
-
     /* Save queue details immediately */
 
     savePendingVideoJob(
