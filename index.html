@@ -136,6 +136,10 @@
     so production can resume after interruption.
   </p>
 
+    <label class="small">Story Video Generation Model</label>
+  <select id="storyVideoModel">
+    <option value="">Loading text-to-video models...</option>
+  </select>
   <p id="storyQueueStatus" class="small">
     Approve a story plan before starting production.
   </p>
@@ -305,6 +309,15 @@ function initializeStoryProductionQueue() {
     "📋 " + storyProductionQueue.length +
     " scenes | ✅ " + completed +
     " completed | ❌ " + failed + " failed";
+      const startButton =
+    document.getElementById("startStoryProductionBtn");
+
+  if (startButton) {
+    startButton.disabled =
+      !storyProductionQueue.some(
+        item => item.status === "pending"
+      );
+  }
 
   storyProductionQueue.forEach((item, index) => {
     const card = document.createElement("div");
