@@ -505,7 +505,25 @@ function initializeStoryProductionQueue() {
       videoLink.rel = "noopener";
       videoLink.textContent = "▶️ Open Generated Video";
       card.appendChild(videoLink);
-    }
+
+const saveButton = document.createElement("button");
+saveButton.type = "button";
+saveButton.textContent = "⬇️ Save Video";
+saveButton.className = "btn";
+
+saveButton.addEventListener("click", () => {
+  const downloadLink = document.createElement("a");
+  downloadLink.href = item.video_url;
+  downloadLink.download =
+    "Story-Scene-" + (item.scene_number || index + 1) + ".mp4";
+
+  document.body.appendChild(downloadLink);
+  downloadLink.click();
+  downloadLink.remove();
+});
+
+card.appendChild(saveButton);
+}
 
     list.appendChild(card);
   });
