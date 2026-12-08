@@ -166,6 +166,94 @@ const VENICE_BASE='https://api.venice.ai/api/v1';let chars=[],editIndex=-1,selec
 let storyProductionQueue = [];
   let storyProductionRunning = false;
 const STORY_QUEUE_STORAGE_KEY = "venice_story_production_queue";
+  const STORY_VIDEO_DB_NAME = "venice_story_videos";
+const STORY_VIDEO_STORE = "videos";
+
+function openStoryVideoDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error("IndexedDB is not supported."));
+      return;
+    }
+
+    const request = indexedDB.open(
+      STORY_VIDEO_DB_NAME,
+      1
+    );
+
+    request.onupgradeneeded = () => {
+      const db = request.result;
+
+      if (!db.objectStoreNames.contains(STORY_VIDEO_STORE)) {
+        db.createObjectStore(
+          STORY_VIDEO_STORE,
+          { keyPath: "queueId" }
+        );
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveStoryVideoBlob(queueId, blob) {
+  const db = await openStoryVideoDB();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(
+      STORY_VIDEO_STORE,
+      "readwrite"
+    );
+
+    transaction.objectStore(STORY_VIDEO_STORE).put({
+      queueId: queueId,
+      blob: blob,
+      savedAt: Date.now()
+    });
+
+    transaction.oncomplete = () => {
+      db.close();
+      resolve(true);
+    };
+
+    transaction.onerror = () => {
+      db.close();
+      reject(transaction.error);
+    };
+
+    transaction.onabort = () => {
+      db.close();
+      reject(transaction.error);
+    };
+  });
+}
+
+async function getStoryVideoBlob(queueId) {
+  const db = await openStoryVideoDB();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(
+      STORY_VIDEO_STORE,
+      "readonly"
+    );
+
+    const request = transaction
+      .objectStore(STORY_VIDEO_STORE)
+      .get(queueId);
+
+    request.onsuccess = () => {
+      const record = request.result;
+      resolve(record ? record.blob : null);
+    };
+
+    request.onerror = () => reject(request.error);
+
+    transaction.oncomplete = () => db.close();
+    transaction.onerror = () => db.close();
+  });
+}
   function saveStoryProductionQueue() {
   try {
     localStorage.setItem(
