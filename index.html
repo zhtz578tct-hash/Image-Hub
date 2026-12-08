@@ -134,9 +134,67 @@
 <script>
 const VENICE_BASE='https://api.venice.ai/api/v1';let chars=[],editIndex=-1,selectedChar=null,gallery=[],imgMode='sexy',generatedUrls=[];
   let currentStoryPlan = null;
+  function restoreApprovedStoryPlan() {
+  const saved = localStorage.getItem("venice_approved_story_plan");
+  if (!saved) return;
+
+  try {
+    const approved = JSON.parse(saved);
+    if (!approved.plan || !Array.isArray(approved.plan.scenes)) return;
+
+    currentStoryPlan = approved.plan;
+
+    document.getElementById("storyTitle").value =
+      approved.title || "";
+
+    const plan = document.getElementById("storyPlan");
+    plan.innerHTML = "";
+
+    currentStoryPlan.scenes.forEach(scene => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const heading = document.createElement("h3");
+      heading.textContent =
+        "🎬 Scene " + scene.scene_number +
+        (scene.location ? " — " + scene.location : "");
+
+      card.appendChild(heading);
+
+      [
+        ["Characters", scene.characters],
+        ["Action", scene.actions],
+        ["Dialogue", scene.dialogue],
+        ["Camera", scene.camera_direction],
+        ["Continuity", scene.visual_continuity],
+        ["Duration", scene.clip_duration]
+      ].forEach(([label, value]) => {
+        if (!value || (Array.isArray(value) && !value.length)) return;
+
+        const detail = document.createElement("p");
+        detail.textContent = label + ": " +
+          (Array.isArray(value) ? value.join("\n") : value);
+
+        card.appendChild(detail);
+      });
+
+      plan.appendChild(card);
+    });
+
+    document.getElementById("storyStatus").textContent =
+      "✅ Previously approved story plan restored.";
+
+    const button = document.getElementById("approveStoryBtn");
+    button.textContent = "✅ Story Plan Approved";
+    button.disabled = true;
+
+  } catch (error) {
+    console.error("Could not restore story plan:", error);
+  }
+}
 function getKey(){return document.getElementById('apiKey')?.value.trim()||localStorage.getItem('venice_api_key')||''}
 function showTab(t){document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.tab===t));document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));const target=document.getElementById('view-'+t);if(target)target.classList.add('active');window.scrollTo(0,0)}
-document.addEventListener('DOMContentLoaded',()=>{document.getElementById('tabs').addEventListener('click',e=>{const tab=e.target.closest('.tab');if(tab?.dataset.tab)showTab(tab.dataset.tab)});init()});
+document.addEventListener('DOMContentLoaded',()=>{restoreApprovedStoryPlan();document.getElementById('tabs').addEventListener('click',e=>{const tab=e.target.closest('.tab');if(tab?.dataset.tab)showTab(tab.dataset.tab)});init()});
 function init(){const k=localStorage.getItem('venice_api_key');if(k)document.getElementById('apiKey').value=k;loadChars();loadGallery();setMode('sexy');updatePreview();initVideoTools();document.getElementById('imgPrompt').addEventListener('input',updatePreview)}
 function randomSeed(){document.getElementById('charSeed').value=Math.floor(Math.random()*900000)+10000}
 function cancelEdit(){editIndex=-1;['charName','charSeed','charFace','charBody'].forEach(id=>document.getElementById(id).value='');document.getElementById('charStatus').textContent='Edit cancelled'}
