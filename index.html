@@ -263,6 +263,13 @@ function clearPendingVideoJob() {
 
 function initVideoTools() {
   const source = document.getElementById("videoSource");
+  const modelSelect = document.getElementById("videoModel");
+
+modelSelect.addEventListener("change", () => {
+  updateVideoResolutions();
+  videoQuote = null;
+  updateVideoButtons();
+});
   const modeSelect = document.getElementById("videoMode");
 const imageGroup = document.getElementById("videoImageInputGroup");
 
@@ -484,10 +491,12 @@ models.forEach(model => {
     });
 
     if (!select.options.length) {
-      throw new Error("No video models returned by Venice.");
-    }
+  throw new Error("No video models returned by Venice.");
+}
 
-    videoModelsReady = true;
+updateVideoResolutions();
+
+videoModelsReady = true;
 
     videoMessage(
       pendingVideoJob
@@ -525,6 +534,28 @@ function getVideoParameters() {
   }
 
   return params;
+}
+  function updateVideoResolutions() {
+  const model = document.getElementById("videoModel").value;
+
+  const resolutions = model.includes("minimax-h3-max")
+    ? ["480P", "768P", "1080P"]
+    : ["720p", "1080p"];
+
+  const current = select.value;
+
+  select.innerHTML = "";
+
+  resolutions.forEach(resolution => {
+    const option = document.createElement("option");
+    option.value = resolution;
+    option.textContent = resolution;
+    select.appendChild(option);
+  });
+
+  select.value = resolutions.includes(current)
+    ? current
+    : resolutions[0];
 }
 
 /* ==========================================
