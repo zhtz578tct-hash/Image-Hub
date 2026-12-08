@@ -452,7 +452,77 @@ async function videoAPI(endpoint, payload) {
 
   return data;
 }
+  
+/* =================================
+   AI STORY DIRECTOR
+================================= */
 
+async function analyzeStory() {
+  const title = document.getElementById("storyTitle").value.trim();
+  const script = document.getElementById("storyScript").value.trim();
+  const status = document.getElementById("storyStatus");
+  const plan = document.getElementById("storyPlan");
+  const button = document.getElementById("analyzeStoryBtn");
+
+  if (!script) {
+    status.textContent = "Please paste your story first.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "🧠 Analyzing your story...";
+  plan.textContent = "";
+
+  try {
+    const response = await fetch(
+      VENICE_BASE + "/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + getKey(),
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: "venice-uncensored",
+          temperature: 0.4,
+          messages: [{
+            role: "user",
+            content:
+              "Act as a professional film story director. " +
+              "Analyze this story and divide it into chronological scenes. " +
+              "Identify characters, locations, actions, dialogue, camera direction, " +
+              "visual continuity and suitable clip durations. " +
+              "Preserve the original story and dialogue. " +
+              "Return a structured scene-by-scene plan in JSON. " +
+              "Do not generate images or videos.\n\n" +
+              "TITLE: " + title + "\n\nSTORY:\n" + script
+          }]
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error?.message || "API request failed");
+    }
+
+    const result = data.choices?.[0]?.message?.content;
+
+    if (!result) {
+      throw new Error("No story analysis returned.");
+    }
+
+    plan.textContent = result;
+    status.textContent = "✅ Story analysis completed. Review the scene plan.";
+
+  } catch (error) {
+    status.textContent = "❌ " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+  
 /* ==========================================
    LOAD VIDEO MODELS
    ========================================== */
