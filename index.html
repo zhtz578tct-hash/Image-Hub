@@ -1488,13 +1488,58 @@ if (searchInput) {
 
   } catch (error) {
     select.innerHTML = '<option value="">Unable to load models</option>';
-    console.error("Story video model loading failed:", error);
-  }
+    console.error("Story video model loading failed:",   }
 }
 
-/* ==========================================
+let storyCharacterCount = 0;
+
+document.addEventListener("DOMContentLoaded", () => {
+  const addButton = document.getElementById(
+    "addStoryCharacterReference"
+  );
+
+  const list = document.getElementById(
+    "storyCharacterReferenceList"
+  );
+
+  if (!addButton || !list) return;
+
+  addButton.addEventListener("click", () => {
+    if (list.children.length >= 4) {
+      alert("Maximum 4 characters allowed.");
+      return;
+    }
+
+    storyCharacterCount++;
+
+    const card = document.createElement("div");
+    card.style.cssText =
+      "padding:10px; margin-top:10px; border:1px solid var(--border); border-radius:10px;";
+
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.placeholder = "Character name (e.g. Aarav)";
+    nameInput.style.width = "100%";
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "btn btn-ghost";
+    removeButton.textContent = "Remove Character";
+    removeButton.style.marginTop = "8px";
+
+    removeButton.addEventListener("click", () => {
+      card.remove();
+    });
+
+    card.appendChild(nameInput);
+    card.appendChild(removeButton);
+    list.appendChild(card);
+  });
+});
+
+/* =========================================
    VIDEO PARAMETERS
-   ========================================== */
+========================================= */
 
 function getVideoParameters() {
   const model = document.getElementById("videoModel").value;
