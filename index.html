@@ -140,16 +140,42 @@
   </p>
 
     <label class="small">Story Video Generation Model</label>
-  <input
+<input
   type="search"
   id="storyVideoModelSearch"
   placeholder="Search models (Minimax, Wan, Kling...)"
   autocomplete="off"
   style="width:100%; margin:8px 0;"
 >
-  <select id="storyVideoModel">
-    <option value="">Loading text-to-video models...</option>
-  </select>
+<select id="storyVideoModel">
+  <option value="">Loading text-to-video models...</option>
+</select>
+
+<div id="storyCharacterReferences"
+     style="margin-top:16px; padding:12px; border:1px solid var(--border); border-radius:12px;">
+
+  <strong>Character References</strong>
+  <p class="small">
+    Optional. Add character photos to help maintain visual identity
+    across generated scenes.
+  </p>
+
+  <div id="storyCharacterReferenceList"></div>
+
+  <button
+    id="addStoryCharacterReference"
+    class="btn btn-ghost"
+    type="button"
+    style="margin-top:10px;"
+  >
+    + Add Character
+  </button>
+
+  <p class="small">
+    Maximum 4 characters. Each character will have one frontal
+    reference photo and up to 3 additional angle photos.
+  </p>
+</div>
   <p id="storyQueueStatus" class="small">
     Approve a story plan before starting production.
   </p>
