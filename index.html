@@ -1531,6 +1531,23 @@ frontalInput.type = "file";
 frontalInput.accept = "image/*";
 frontalInput.style.width = "100%";
 
+const angleLabel = document.createElement("p");
+angleLabel.textContent = "Additional Reference Angles (Maximum 3)";
+angleLabel.style.marginTop = "12px";
+
+const angleInput = document.createElement("input");
+angleInput.type = "file";
+angleInput.accept = "image/*";
+angleInput.multiple = true;
+angleInput.style.width = "100%";
+
+angleInput.addEventListener("change", () => {
+  if (angleInput.files.length > 3) {
+    alert("Please select no more than 3 additional photos.");
+    angleInput.value = "";
+  }
+});
+
 const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.className = "btn btn-ghost";
@@ -1542,9 +1559,11 @@ const removeButton = document.createElement("button");
     });
 
     card.appendChild(nameInput);
-    card.appendChild(frontalLabel);
-    card.appendChild(frontalInput);
-    card.appendChild(removeButton);
+card.appendChild(frontalLabel);
+card.appendChild(frontalInput);
+card.appendChild(angleLabel);
+card.appendChild(angleInput);
+card.appendChild(removeButton);
     list.appendChild(card);
   });
 });
