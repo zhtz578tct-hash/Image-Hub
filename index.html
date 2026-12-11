@@ -270,6 +270,46 @@ function openStoryCharacterDB() {
     request.onerror = () => reject(request.error);
   });
 }
+  async function saveStoryCharacterReferences(
+  characterId,
+  name,
+  frontalPhoto,
+  anglePhotos
+) {
+  const db = await openStoryCharacterDB();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(
+      STORY_CHARACTER_STORE,
+      "readwrite"
+    );
+
+    transaction.objectStore(
+      STORY_CHARACTER_STORE
+    ).put({
+      characterId: characterId,
+      name: name,
+      frontalPhoto: frontalPhoto || null,
+      anglePhotos: Array.from(anglePhotos || []).slice(0, 3),
+      updatedAt: Date.now()
+    });
+
+    transaction.oncomplete = () => {
+      db.close();
+      resolve(true);
+    };
+
+    transaction.onerror = () => {
+      db.close();
+      reject(transaction.error);
+    };
+
+    transaction.onabort = () => {
+      db.close();
+      reject(transaction.error);
+    };
+  });
+}
   async function saveStoryVideoBlob(queueId, blob) {
   const db = await openStoryVideoDB();
 
