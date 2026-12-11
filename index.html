@@ -1518,11 +1518,20 @@ document.addEventListener("DOMContentLoaded", () => {
       "padding:10px; margin-top:10px; border:1px solid var(--border); border-radius:10px;";
 
     const nameInput = document.createElement("input");
-    nameInput.type = "text";
-    nameInput.placeholder = "Character name (e.g. Aarav)";
-    nameInput.style.width = "100%";
+nameInput.type = "text";
+nameInput.placeholder = "Character name (e.g. Aarav)";
+nameInput.style.width = "100%";
 
-    const removeButton = document.createElement("button");
+const frontalLabel = document.createElement("p");
+frontalLabel.textContent = "Frontal Reference Photo";
+frontalLabel.style.marginTop = "12px";
+
+const frontalInput = document.createElement("input");
+frontalInput.type = "file";
+frontalInput.accept = "image/*";
+frontalInput.style.width = "100%";
+
+const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.className = "btn btn-ghost";
     removeButton.textContent = "Remove Character";
@@ -1533,6 +1542,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     card.appendChild(nameInput);
+    card.appendChild(frontalLabel);
+    card.appendChild(frontalInput);
     card.appendChild(removeButton);
     list.appendChild(card);
   });
