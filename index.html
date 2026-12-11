@@ -456,6 +456,9 @@ function loadStoryProductionQueue() {
     plan.innerHTML = "";
 
     currentStoryPlan.scenes.forEach(scene => {
+      const characterId = crypto.randomUUID();
+      let frontalPhoto = null;
+      let anglePhotos = [];
       const card = document.createElement("div");
       card.className = "card";
 
@@ -1621,6 +1624,35 @@ angleInput.addEventListener("change", () => {
     alert("Please select no more than 3 additional photos.");
     angleInput.value = "";
   }
+});
+    const saveCharacterReferences = async () => {
+  try {
+    await saveStoryCharacterReferences(
+      characterId,
+      nameInput.value.trim(),
+      frontalPhoto,
+      anglePhotos
+    );
+  } catch (error) {
+    console.error("Character reference save failed:", error);
+    alert("Unable to save character reference photos.");
+  }
+};
+
+nameInput.addEventListener("change", saveCharacterReferences);
+
+frontalInput.addEventListener("change", () => {
+  frontalPhoto = frontalInput.files[0] || null;
+  saveCharacterReferences();
+});
+
+angleInput.addEventListener("change", () => {
+  if (angleInput.files.length > 3) {
+    return;
+  }
+
+  anglePhotos = Array.from(angleInput.files);
+  saveCharacterReferences();
 });
 
 const removeButton = document.createElement("button");
