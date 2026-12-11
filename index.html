@@ -206,6 +206,9 @@ const STORY_QUEUE_STORAGE_KEY = "venice_story_production_queue";
   const STORY_VIDEO_DB_NAME = "venice_story_videos";
 const STORY_VIDEO_STORE = "videos";
 
+const STORY_CHARACTER_DB_NAME = "venice_story_characters";
+const STORY_CHARACTER_STORE = "characters";
+
 function openStoryVideoDB() {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) {
@@ -235,7 +238,39 @@ function openStoryVideoDB() {
   });
 }
 
-async function saveStoryVideoBlob(queueId, blob) {
+function openStoryCharacterDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error("IndexedDB is not supported."));
+      return;
+    }
+
+    const request = indexedDB.open(
+      STORY_CHARACTER_DB_NAME,
+      1
+    );
+
+    request.onupgradeneeded = () => {
+      const db = request.result;
+
+      if (
+        !db.objectStoreNames.contains(
+          STORY_CHARACTER_STORE
+        )
+      ) {
+        db.createObjectStore(
+          STORY_CHARACTER_STORE,
+          { keyPath: "characterId" }
+        );
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+
+    request.onerror = () => reject(request.error);
+  });
+}
+  async function saveStoryVideoBlob(queueId, blob) {
   const db = await openStoryVideoDB();
 
   return new Promise((resolve, reject) => {
