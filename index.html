@@ -1486,9 +1486,10 @@ if (searchInput) {
       throw new Error("No text-to-video models returned by Venice.");
     }
 
-  } catch (error) {
+    } catch (error) {
     select.innerHTML = '<option value="">Unable to load models</option>';
-    console.error("Story video model loading failed:",   }
+    console.error("Story video model loading failed:", error);
+  }
 }
 
 let storyCharacterCount = 0;
