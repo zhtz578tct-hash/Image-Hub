@@ -1420,13 +1420,7 @@ videoModelsReady = true;
     models.forEach(model => {
       const id = model.id || model.model_id;
 
-      if (
-  !id ||
-  (
-    !id.includes("text-to-video") &&
-    !id.includes("reference-to-video")
-  )
-) return;
+      if (!id || !id.includes("text-to-video")) return;
       storyVideoModelOptions.push({
   id: id,
   name: model.name || id
