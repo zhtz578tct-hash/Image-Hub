@@ -456,9 +456,6 @@ function loadStoryProductionQueue() {
     plan.innerHTML = "";
 
     currentStoryPlan.scenes.forEach(scene => {
-      const characterId = crypto.randomUUID();
-      let frontalPhoto = null;
-      let anglePhotos = [];
       const card = document.createElement("div");
       card.className = "card";
 
