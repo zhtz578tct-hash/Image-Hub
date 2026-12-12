@@ -54,6 +54,7 @@
     <b>🎬 AI Video Generation</b>
     <div class="small">
       Create animated videos from stories or existing images using Venice AI.
+      Available models and their content rules are determined by Venice and your API key.
     </div>
 
     <label class="small">Generation Mode</label>
@@ -799,7 +800,15 @@ const VIDEO_PENDING_JOB_KEY = "venice_pending_video_job";
 
 function loadPendingVideoJob() {
   try {
-    const saved = localStorage.getItem(VIDEO_PENDING_JOB_KEY);
+    let saved = localStorage.getItem(VIDEO_PENDING_JOB_KEY);
+
+    // Recover jobs saved by the earlier legacy migration without deleting them.
+    if (!saved) {
+      saved = localStorage.getItem("venice_previous_video_job");
+      if (saved) {
+        localStorage.setItem(VIDEO_PENDING_JOB_KEY, saved);
+      }
+    }
 
     if (!saved) {
       pendingVideoJob = null;
@@ -807,31 +816,37 @@ function loadPendingVideoJob() {
     }
 
     const job = JSON.parse(saved);
+    const queueId = job.queueId || job.queue_id || job.id;
+    const model = job.model || job.modelId;
 
-    if (!job.queueId || !job.model) {
+    if (!queueId || !model) {
       pendingVideoJob = null;
-      localStorage.removeItem(VIDEO_PENDING_JOB_KEY);
+      videoMessage("A saved video job was found, but its queue ID or model is missing. It cannot be resumed.");
       return;
     }
 
     pendingVideoJob = {
-      queueId: job.queueId,
-      model: job.model,
-      downloadURL: job.downloadURL || ""
+      queueId: String(queueId),
+      model: String(model),
+      downloadURL: job.downloadURL || job.download_url || job.downloadUrl || ""
     };
 
     videoMessage(
-      "A pending video job was restored.\n" +
+      "A pending video job was restored.\\n" +
       "Queue ID: " + pendingVideoJob.queueId +
-      "\nUse Resume Retrieval to continue."
+      "\\nUse Resume Retrieval to continue. No new generation will be submitted."
     );
-
   } catch (error) {
     console.error("Pending video job loading failed:", error);
+    videoMessage("Could not restore the saved video job: " + error.message);
   }
 }
 
 function savePendingVideoJob(queueId, model, queueResult) {
+  if (!queueId || !model) {
+    throw new Error("Venice did not return both a queue ID and model. The job cannot be safely resumed.");
+  }
+
   const downloadURL =
     queueResult?.download_url ||
     queueResult?.data?.download_url ||
@@ -889,6 +904,9 @@ const imageGroup = document.getElementById("videoImageInputGroup");
 modeSelect.addEventListener("change", () => {
   imageGroup.style.display =
     modeSelect.value === "image" ? "block" : "none";
+
+  document.getElementById("videoPromptLabel").textContent =
+    modeSelect.value === "image" ? "Describe the movement" : "Describe the video scene";
 
   videoQuote = null;
   loadVideoModels();
@@ -960,21 +978,9 @@ imageGroup.style.display =
 
   /* Restore pending job after page reload */
 
+  // Keep the active pending-job record intact so Resume Retrieval
+  // remains available after every reload.
   loadPendingVideoJob();
-  if (pendingVideoJob) {
-  localStorage.setItem(
-    "venice_previous_video_job",
-    JSON.stringify(pendingVideoJob)
-  );
-
-  localStorage.removeItem(VIDEO_PENDING_JOB_KEY);
-  pendingVideoJob = null;
-
-  localStorage.setItem(
-    "venice_legacy_job_imported_v2",
-    "yes"
-  );
-}
 
   loadVideoModels();
   updateVideoButtons();
@@ -997,6 +1003,7 @@ function updateVideoButtons() {
     !!getKey() &&
     (document.getElementById("videoMode").value === "text" || !!videoImageData) &&
     !!document.getElementById("videoModel").value &&
+    videoModelsReady &&
     !videoGenerating &&
     !pendingVideoJob;
 
@@ -1472,150 +1479,164 @@ card.appendChild(editButton);
 
 async function loadVideoModels() {
   const select = document.getElementById("videoModel");
-  select.innerHTML = "<option>Loading models...</option>";
+  const previousModel = select.value;
+  select.innerHTML = '<option value="">Loading models...</option>';
+  videoModelsReady = false;
+
+  if (!getKey()) {
+    select.innerHTML = '<option value="">Add API key in Settings</option>';
+    videoMessage("Add your Venice API key to load available video models.");
+    updateVideoButtons();
+    return;
+  }
 
   try {
     const response = await fetch(
       VENICE_BASE + "/models?type=video",
-      {
-        headers: {
-          "Authorization": "Bearer " + getKey()
-        }
-      }
+      { headers: { "Authorization": "Bearer " + getKey() } }
     );
 
-    const data = await response.json();
+    const raw = await response.text();
+    let data;
+    try { data = JSON.parse(raw); }
+    catch { throw new Error(raw || "Venice returned an unreadable model list."); }
 
     if (!response.ok) {
-      throw new Error(
-        data?.error?.message || "Model loading failed"
-      );
+      throw new Error(data?.error?.message || data?.message || "Model loading failed (HTTP " + response.status + ").");
     }
 
     const models = Array.isArray(data)
       ? data
       : (data.data || data.models || []);
 
-    select.innerHTML = "";
-
     const mode = document.getElementById("videoMode").value;
+    const matching = models.filter(model => {
+      const id = String(model.id || model.model_id || "");
+      const type = String(model.type || model.task || "").toLowerCase();
+      if (!id) return false;
 
-models.forEach(model => {
-  const id = model.id || model.model_id;
-  
-  if (!id) return;
+      // Prefer explicit model IDs, but also accept task metadata when supplied.
+      if (mode === "text") {
+        return id.includes("text-to-video") ||
+          type.includes("text-to-video");
+      }
+      return id.includes("image-to-video") ||
+        type.includes("image-to-video");
+    });
 
-  if (mode === "text" && !id.includes("text-to-video")) return;
-  if (mode === "image" && !id.includes("image-to-video")) return;
-
+    select.innerHTML = "";
+    matching.forEach(model => {
+      const id = String(model.id || model.model_id);
       const option = document.createElement("option");
-
       option.value = id;
-
-      option.textContent = model.name
-        ? model.name + " (" + id + ")"
-        : id;
-
+      option.textContent = (model.name ? model.name + " (" + id + ")" : id);
       select.appendChild(option);
     });
 
     if (!select.options.length) {
-  throw new Error("No video models returned by Venice.");
-}
+      throw new Error(
+        "Venice returned no " +
+        (mode === "image" ? "image-to-video" : "text-to-video") +
+        " models for this API key."
+      );
+    }
 
-updateVideoResolutions();
+    if (matching.some(model => String(model.id || model.model_id) === previousModel)) {
+      select.value = previousModel;
+    }
 
-videoModelsReady = true;
+    updateVideoResolutions();
+    videoModelsReady = true;
 
     videoMessage(
       pendingVideoJob
-        ? "Video models loaded. A pending job is available for retrieval."
-        : "Video models loaded. Select a model."
+        ? "Models loaded. A saved video job is available; use Resume Retrieval."
+        : "Loaded " + matching.length + " compatible model(s). Choose a model and check its price."
     );
-
   } catch (error) {
-    select.innerHTML =
-      '<option value="">Unable to load models</option>';
-
-    videoMessage(
-      "Model loading error: " + error.message
-    );
+    select.innerHTML = '<option value="">Unable to load models</option>';
+    videoMessage("Model loading error: " + error.message);
   }
 
   updateVideoButtons();
 }
+
   async function loadStoryVideoModels() {
   const select = document.getElementById("storyVideoModel");
-    storyVideoModelOptions = [];
+  const searchInput = document.getElementById("storyVideoModelSearch");
+  storyVideoModelOptions = [];
+
+  if (!getKey()) {
+    select.innerHTML = '<option value="">Add API key in Settings</option>';
+    return;
+  }
 
   try {
     const response = await fetch(
       VENICE_BASE + "/models?type=video",
-      {
-        headers: {
-          "Authorization": "Bearer " + getKey()
-        }
-      }
+      { headers: { "Authorization": "Bearer " + getKey() } }
     );
 
-    const data = await response.json();
+    const raw = await response.text();
+    let data;
+    try { data = JSON.parse(raw); }
+    catch { throw new Error(raw || "Unreadable model response."); }
 
     if (!response.ok) {
-      throw new Error(
-        data?.error?.message || "Model loading failed"
-      );
+      throw new Error(data?.error?.message || data?.message || "Model loading failed.");
     }
 
     const models = Array.isArray(data)
       ? data
       : (data.data || data.models || []);
 
-    select.innerHTML = "";
-
     models.forEach(model => {
-      const id = model.id || model.model_id;
-
+      const id = String(model.id || model.model_id || "");
       if (!id || !id.includes("text-to-video")) return;
+
       storyVideoModelOptions.push({
-  id: id,
-  name: model.name || id
-});
-
-      const option = document.createElement("option");
-      option.value = id;
-      option.textContent = model.name
-        ? model.name + " (" + id + ")"
-        : id;
-
-      select.appendChild(option);
+        id,
+        name: model.name || id
+      });
     });
 
-   const searchInput = document.getElementById("storyVideoModelSearch");
+    const renderOptions = () => {
+      const query = (searchInput?.value || "").trim().toLowerCase();
+      const filtered = storyVideoModelOptions.filter(model =>
+        model.name.toLowerCase().includes(query) ||
+        model.id.toLowerCase().includes(query)
+      );
 
-if (searchInput) {
-  searchInput.addEventListener("input", () => {
-    const query = searchInput.value.trim().toLowerCase();
+      const previous = select.value;
+      select.innerHTML = "";
 
-    const filtered = storyVideoModelOptions.filter(model =>
-      model.name.toLowerCase().includes(query) ||
-      model.id.toLowerCase().includes(query)
-    );
+      filtered.forEach(model => {
+        const option = document.createElement("option");
+        option.value = model.id;
+        option.textContent = model.name + " (" + model.id + ")";
+        select.appendChild(option);
+      });
 
-    select.innerHTML = "";
+      if (filtered.some(model => model.id === previous)) {
+        select.value = previous;
+      }
+      if (!filtered.length) {
+        select.innerHTML = '<option value="">No matching text-to-video models</option>';
+      }
+    };
 
-    filtered.forEach(model => {
-      const option = document.createElement("option");
-      option.value = model.id;
-      option.textContent = model.name + " (" + model.id + ")";
-      select.appendChild(option);
-    });
-  });
-}
-    if (!select.options.length) {
-      throw new Error("No text-to-video models returned by Venice.");
+    if (searchInput && !searchInput.dataset.listenerAttached) {
+      searchInput.addEventListener("input", renderOptions);
+      searchInput.dataset.listenerAttached = "yes";
     }
 
-    } catch (error) {
+    renderOptions();
+
+    if (!storyVideoModelOptions.length) {
+      select.innerHTML = '<option value="">No text-to-video models returned by Venice</option>';
+      console.warn("No text-to-video model IDs were found in Venice model list.");
+    }
+  } catch (error) {
     select.innerHTML = '<option value="">Unable to load models</option>';
     console.error("Story video model loading failed:", error);
   }
@@ -1977,12 +1998,16 @@ function getVideoParameters() {
     }
 
     const videoStatus =
-      String(data.status || "").toUpperCase();
+      String(data.status || data.data?.status || data.state || "").toUpperCase();
 
-    if (videoStatus === "COMPLETED") {
+    if (["COMPLETED", "SUCCESS", "SUCCEEDED"].includes(videoStatus)) {
       const downloadURL =
         data.download_url ||
         data.data?.download_url ||
+        data.video_url ||
+        data.data?.video_url ||
+        data.url ||
+        data.data?.url ||
         sceneRecord.download_url;
 
       if (!downloadURL) {
@@ -2006,7 +2031,7 @@ function getVideoParameters() {
       return;
     }
 
-    if (videoStatus && videoStatus !== "PROCESSING") {
+    if (videoStatus && !["PROCESSING", "QUEUED", "PENDING", "IN_PROGRESS"].includes(videoStatus)) {
       throw new Error(
         "Unexpected Venice status: " + videoStatus
       );
@@ -2260,6 +2285,10 @@ if (mode === "image" && !videoImageData) {
       result.id ||
       result.data?.queue_id;
 
+    if (!queueId) {
+      throw new Error("Venice accepted the request but returned no queue ID. Check your Venice account before retrying to avoid duplicate charges.");
+    }
+
     /* Save queue details immediately */
 
     savePendingVideoJob(
@@ -2468,13 +2497,30 @@ async function retrieveVideo(queueId, model, queueResult) {
     }
 
     const status =
-      String(data.status || "").toUpperCase();
+      String(data.status || data.data?.status || data.state || "").toUpperCase();
+
+    const completedURL =
+      data.download_url ||
+      data.data?.download_url ||
+      data.video_url ||
+      data.data?.video_url ||
+      data.url ||
+      data.data?.url ||
+      downloadURL;
 
     /* Video completed */
 
-    if (status === "COMPLETED") {
-      if (downloadURL) {
-        showGeneratedVideo(downloadURL);
+    if (status === "COMPLETED" || status === "SUCCESS" || status === "SUCCEEDED") {
+      if (completedURL) {
+        if (pendingVideoJob) {
+          pendingVideoJob.downloadURL = completedURL;
+          try {
+            localStorage.setItem(VIDEO_PENDING_JOB_KEY, JSON.stringify(pendingVideoJob));
+          } catch (storageError) {
+            console.warn("Could not update saved video URL:", storageError);
+          }
+        }
+        showGeneratedVideo(completedURL);
 
         clearPendingVideoJob();
 
@@ -2492,7 +2538,7 @@ async function retrieveVideo(queueId, model, queueResult) {
 
     /* Unexpected terminal status */
 
-    if (status && status !== "PROCESSING") {
+    if (status && !["PROCESSING", "QUEUED", "PENDING", "IN_PROGRESS"].includes(status)) {
       throw new Error(
         "Unexpected video status: " +
         status + "\n" + raw
