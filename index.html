@@ -2515,16 +2515,25 @@ async function retrieveVideo(queueId, model, queueResult) {
 
     const status = String(data?.status || data?.data?.status || data?.state || "").toUpperCase();
     if (["COMPLETED", "SUCCESS", "SUCCEEDED"].includes(status)) {
-      if (!downloadURL) throw new Error("Venice reported COMPLETED but this job has no download_url. The API's documented JSON-completed flow requires the URL saved from the original queue response.");
-      const fileResponse = await fetch(downloadURL);
-      if (!fileResponse.ok) throw new Error("Video is complete, but its private download link returned HTTP " + fileResponse.status + ". The link may have expired; queue ID: " + queueId);
+      const completedDownloadURL =
+        data?.download_url || data?.data?.download_url ||
+        data?.video_url || data?.data?.video_url ||
+        data?.url || data?.data?.url || downloadURL;
+
+      if (!completedDownloadURL) {
+        throw new Error("Venice reported that the video is complete but did not provide a download URL.");
+      }
+
+      const fileResponse = await fetch(completedDownloadURL);
+      if (!fileResponse.ok) throw new Error("Video is complete, but its download link returned HTTP " + fileResponse.status + ". The link may have expired; queue ID: " + queueId);
       const blob = await fileResponse.blob();
       if (!blob.size) throw new Error("Venice returned an empty video file.");
       showGeneratedVideo(URL.createObjectURL(blob));
-      try { await fetch(downloadURL, { method: "DELETE" }); } catch (cleanupError) { console.warn("Private download link cleanup skipped:", cleanupError); }
+      // Venice provides a dedicated completion endpoint to release stored media.
+      // Do not send DELETE to the signed download URL.
       try { await videoAPI("/video/complete", { model, queue_id: queueId }); } catch (cleanupError) { console.warn("Video queue cleanup skipped:", cleanupError); }
       clearPendingVideoJob();
-      videoMessage("Video completed and downloaded into the browser session.");
+      videoMessage("Video completed and the MP4 was received.");
       return;
     }
 
