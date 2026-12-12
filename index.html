@@ -310,6 +310,35 @@ function openStoryCharacterDB() {
     };
   });
 }
+  async function deleteStoryCharacterReferences(characterId) {
+  const db = await openStoryCharacterDB();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(
+      STORY_CHARACTER_STORE,
+      "readwrite"
+    );
+
+    transaction.objectStore(
+      STORY_CHARACTER_STORE
+    ).delete(characterId);
+
+    transaction.oncomplete = () => {
+      db.close();
+      resolve(true);
+    };
+
+    transaction.onerror = () => {
+      db.close();
+      reject(transaction.error);
+    };
+
+    transaction.onabort = () => {
+      db.close();
+      reject(transaction.error);
+    };
+  });
+}
   async function saveStoryVideoBlob(queueId, blob) {
   const db = await openStoryVideoDB();
 
@@ -1588,6 +1617,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     storyCharacterCount++;
 
+    const characterId = crypto.randomUUID();
+    let frontalPhoto = null;
+    let anglePhotos = [];
+    
     const card = document.createElement("div");
     card.style.cssText =
       "padding:10px; margin-top:10px; border:1px solid var(--border); border-radius:10px;";
@@ -1658,9 +1691,16 @@ const removeButton = document.createElement("button");
     removeButton.textContent = "Remove Character";
     removeButton.style.marginTop = "8px";
 
-    removeButton.addEventListener("click", () => {
-      card.remove();
-    });
+    removeButton.addEventListener("click", async () => {
+  try {
+    await deleteStoryCharacterReferences(characterId);
+    card.remove();
+    storyCharacterCount = Math.max(0, storyCharacterCount - 1);
+  } catch (error) {
+    console.error("Character reference deletion failed:", error);
+    alert("Unable to remove saved character references.");
+  }
+});
 
     card.appendChild(nameInput);
 card.appendChild(frontalLabel);
