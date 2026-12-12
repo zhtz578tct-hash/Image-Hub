@@ -506,6 +506,197 @@ function loadStoryProductionQueue() {
     storyProductionQueue = [];
   }
 }
+function openStorySceneEditor(scene, card, sceneHeading, addDetail) {
+  const overlay = document.createElement("div");
+
+  overlay.style.cssText =
+    "position:fixed;inset:0;background:rgba(0,0,0,.85);" +
+    "z-index:9999;display:flex;align-items:center;" +
+    "justify-content:center;padding:14px;overflow-y:auto;";
+
+  const panel = document.createElement("div");
+
+  panel.style.cssText =
+    "background:#15151d;border:1px solid #555;border-radius:14px;" +
+    "padding:16px;width:100%;max-width:600px;max-height:90vh;" +
+    "overflow-y:auto;color:#fff;";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "✏️ Edit Scene " + scene.scene_number;
+  panel.appendChild(heading);
+
+  const fields = [
+    {
+      key: "location",
+      label: "Scene location",
+      value: scene.location || "",
+      multiline: false
+    },
+    {
+      key: "characters",
+      label: "Characters (one name per line)",
+      value: Array.isArray(scene.characters) ? scene.characters.join("\n") : (scene.characters || ""),
+      multiline: true
+    },
+    {
+      key: "actions",
+      label: "Scene actions",
+      value: Array.isArray(scene.actions) ? scene.actions.join("\n") : (scene.actions || ""),
+      multiline: true
+    },
+    {
+      key: "dialogue",
+      label: "Dialogue",
+      value: Array.isArray(scene.dialogue)
+  ? scene.dialogue.join("\n")
+  : (scene.dialogue || ""),
+      multiline: true
+    },
+    {
+      key: "camera_direction",
+      label: "Camera direction",
+      value: scene.camera_direction || "",
+      multiline: true
+    },
+    {
+      key: "visual_continuity",
+      label: "Visual continuity",
+      value: scene.visual_continuity || "",
+      multiline: true
+    },
+    {
+      key: "clip_duration",
+      label: "Clip duration (seconds)",
+      value: String(
+        parseInt(scene.clip_duration, 10) || 10
+      ),
+      multiline: false
+    },
+    {
+      key: "video_prompt",
+      label: "Video Generation Prompt",
+      value: scene.video_prompt || "",
+      multiline: true
+    }
+  ];
+
+  const inputs = {};
+
+  fields.forEach(field => {
+    const label = document.createElement("label");
+    label.textContent = field.label;
+    label.style.cssText =
+      "display:block;margin-top:12px;font-weight:700;";
+
+    const input = document.createElement(
+      field.multiline ? "textarea" : "input"
+    );
+
+    input.value = field.value;
+    input.style.cssText =
+      "width:100%;padding:11px;margin-top:5px;" +
+      "background:#1e1e2a;color:white;border:1px solid #555;" +
+      "border-radius:8px;font:inherit;";
+
+    if (field.multiline) {
+      input.rows = 3;
+    }
+
+    if (field.key === "clip_duration") {
+      input.type = "number";
+      input.min = "1";
+      input.max = "120";
+    }
+
+    inputs[field.key] = input;
+    label.appendChild(input);
+    panel.appendChild(label);
+  });
+
+  const buttons = document.createElement("div");
+  buttons.style.cssText =
+    "display:flex;gap:10px;margin-top:18px;";
+
+  const saveButton = document.createElement("button");
+  saveButton.type = "button";
+  saveButton.textContent = "💾 Save Changes";
+  saveButton.className = "btn btn-primary";
+  saveButton.style.flex = "1";
+
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.textContent = "Cancel";
+  cancelButton.className = "btn btn-ghost";
+  cancelButton.style.flex = "1";
+
+  cancelButton.addEventListener("click", () => {
+    overlay.remove();
+  });
+
+  saveButton.addEventListener("click", () => {
+    const duration = Number(
+      inputs.clip_duration.value
+    );
+
+    if (!Number.isFinite(duration) || duration < 1) {
+      alert("Please enter a valid clip duration.");
+      return;
+    }
+
+    scene.location = inputs.location.value.trim();
+
+    scene.characters = inputs.characters.value
+      .split("\n").map(v => v.trim()).filter(Boolean);
+
+    scene.actions = inputs.actions.value
+      .split("\n").map(v => v.trim()).filter(Boolean);
+
+    scene.dialogue = inputs.dialogue.value
+      .split("\n").map(v => v.trim()).filter(Boolean);
+
+    scene.camera_direction =
+      inputs.camera_direction.value.trim();
+
+    scene.visual_continuity =
+      inputs.visual_continuity.value.trim();
+
+    scene.clip_duration = duration + " seconds";
+    scene.video_prompt = inputs.video_prompt.value.trim();
+
+    // Editing changes the plan; require approval again before production.
+    localStorage.removeItem("venice_approved_story_plan");
+    const approveButton = document.getElementById("approveStoryBtn");
+    approveButton.disabled = false;
+    approveButton.textContent = "✅ Approve Updated Story Plan";
+
+    sceneHeading.textContent =
+      "🎬 Scene " + scene.scene_number +
+      (scene.location ? " — " + scene.location : "");
+
+    card.querySelectorAll("p").forEach(p => p.remove());
+
+    addDetail("Characters", scene.characters);
+    addDetail("Action", scene.actions);
+    addDetail("Dialogue", scene.dialogue);
+    addDetail("Camera", scene.camera_direction);
+    addDetail("Continuity", scene.visual_continuity);
+    addDetail("Duration", scene.clip_duration);
+    addDetail("Video Prompt", scene.video_prompt);
+
+    document.getElementById("storyStatus").textContent =
+      "✏️ Scene " + scene.scene_number + " updated.";
+
+    overlay.remove();
+  });
+
+  buttons.appendChild(saveButton);
+  buttons.appendChild(cancelButton);
+  panel.appendChild(buttons);
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+
+}
+
   function restoreApprovedStoryPlan() {
   const saved = localStorage.getItem("venice_approved_story_plan");
   if (!saved) return;
@@ -533,24 +724,30 @@ function loadStoryProductionQueue() {
 
       card.appendChild(heading);
 
-      [
-        ["Characters", scene.characters],
-        ["Action", scene.actions],
-        ["Dialogue", scene.dialogue],
-        ["Camera", scene.camera_direction],
-        ["Continuity", scene.visual_continuity],
-        ["Duration", scene.clip_duration],
-        ["Video Prompt", scene.video_prompt]
-      ].forEach(([label, value]) => {
+      function addDetail(label, value) {
         if (!value || (Array.isArray(value) && !value.length)) return;
-
         const detail = document.createElement("p");
         detail.textContent = label + ": " +
           (Array.isArray(value) ? value.join("\n") : value);
-
         card.appendChild(detail);
-      });
+      }
 
+      addDetail("Characters", scene.characters);
+      addDetail("Action", scene.actions);
+      addDetail("Dialogue", scene.dialogue);
+      addDetail("Camera", scene.camera_direction);
+      addDetail("Continuity", scene.visual_continuity);
+      addDetail("Duration", scene.clip_duration);
+      addDetail("Video Prompt", scene.video_prompt);
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.textContent = "✏️ Edit Scene";
+      editButton.className = "btn";
+      editButton.addEventListener("click", () =>
+        openStorySceneEditor(scene, card, heading, addDetail)
+      );
+      card.appendChild(editButton);
       plan.appendChild(card);
     });
 
@@ -1209,195 +1406,9 @@ editButton.textContent = "✏️ Edit Scene";
 editButton.className = "btn";
 
 
-editButton.addEventListener("click", () => {
-  const overlay = document.createElement("div");
-
-  overlay.style.cssText =
-    "position:fixed;inset:0;background:rgba(0,0,0,.85);" +
-    "z-index:9999;display:flex;align-items:center;" +
-    "justify-content:center;padding:14px;overflow-y:auto;";
-
-  const panel = document.createElement("div");
-
-  panel.style.cssText =
-    "background:#15151d;border:1px solid #555;border-radius:14px;" +
-    "padding:16px;width:100%;max-width:600px;max-height:90vh;" +
-    "overflow-y:auto;color:#fff;";
-
-  const heading = document.createElement("h3");
-  heading.textContent = "✏️ Edit Scene " + scene.scene_number;
-  panel.appendChild(heading);
-
-  const fields = [
-    {
-      key: "location",
-      label: "Scene location",
-      value: scene.location || "",
-      multiline: false
-    },
-    {
-      key: "characters",
-      label: "Characters (one name per line)",
-      value: Array.isArray(scene.characters) ? scene.characters.join("\n") : (scene.characters || ""),
-      multiline: true
-    },
-    {
-      key: "actions",
-      label: "Scene actions",
-      value: Array.isArray(scene.actions) ? scene.actions.join("\n") : (scene.actions || ""),
-      multiline: true
-    },
-    {
-      key: "dialogue",
-      label: "Dialogue",
-      value: Array.isArray(scene.dialogue)
-  ? scene.dialogue.join("\n")
-  : (scene.dialogue || ""),
-      multiline: true
-    },
-    {
-      key: "camera_direction",
-      label: "Camera direction",
-      value: scene.camera_direction || "",
-      multiline: true
-    },
-    {
-      key: "visual_continuity",
-      label: "Visual continuity",
-      value: scene.visual_continuity || "",
-      multiline: true
-    },
-    {
-      key: "clip_duration",
-      label: "Clip duration (seconds)",
-      value: String(
-        parseInt(scene.clip_duration, 10) || 10
-      ),
-      multiline: false
-    },
-    {
-      key: "video_prompt",
-      label: "Video Generation Prompt",
-      value: scene.video_prompt || "",
-      multiline: true
-    }
-  ];
-
-  const inputs = {};
-
-  fields.forEach(field => {
-    const label = document.createElement("label");
-    label.textContent = field.label;
-    label.style.cssText =
-      "display:block;margin-top:12px;font-weight:700;";
-
-    const input = document.createElement(
-      field.multiline ? "textarea" : "input"
-    );
-
-    input.value = field.value;
-    input.style.cssText =
-      "width:100%;padding:11px;margin-top:5px;" +
-      "background:#1e1e2a;color:white;border:1px solid #555;" +
-      "border-radius:8px;font:inherit;";
-
-    if (field.multiline) {
-      input.rows = 3;
-    }
-
-    if (field.key === "clip_duration") {
-      input.type = "number";
-      input.min = "1";
-      input.max = "120";
-    }
-
-    inputs[field.key] = input;
-    label.appendChild(input);
-    panel.appendChild(label);
-  });
-
-  const buttons = document.createElement("div");
-  buttons.style.cssText =
-    "display:flex;gap:10px;margin-top:18px;";
-
-  const saveButton = document.createElement("button");
-  saveButton.type = "button";
-  saveButton.textContent = "💾 Save Changes";
-  saveButton.className = "btn btn-primary";
-  saveButton.style.flex = "1";
-
-  const cancelButton = document.createElement("button");
-  cancelButton.type = "button";
-  cancelButton.textContent = "Cancel";
-  cancelButton.className = "btn btn-ghost";
-  cancelButton.style.flex = "1";
-
-  cancelButton.addEventListener("click", () => {
-    overlay.remove();
-  });
-
-  saveButton.addEventListener("click", () => {
-    const duration = Number(
-      inputs.clip_duration.value
-    );
-
-    if (!Number.isFinite(duration) || duration < 1) {
-      alert("Please enter a valid clip duration.");
-      return;
-    }
-
-    scene.location = inputs.location.value.trim();
-
-    scene.characters = inputs.characters.value
-      .split("\n").map(v => v.trim()).filter(Boolean);
-
-    scene.actions = inputs.actions.value
-      .split("\n").map(v => v.trim()).filter(Boolean);
-
-    scene.dialogue = inputs.dialogue.value
-      .split("\n").map(v => v.trim()).filter(Boolean);
-
-    scene.camera_direction =
-      inputs.camera_direction.value.trim();
-
-    scene.visual_continuity =
-      inputs.visual_continuity.value.trim();
-
-    scene.clip_duration = duration + " seconds";
-    scene.video_prompt = inputs.video_prompt.value.trim();
-
-    // Editing changes the plan; require approval again before production.
-    localStorage.removeItem("venice_approved_story_plan");
-    const approveButton = document.getElementById("approveStoryBtn");
-    approveButton.disabled = false;
-    approveButton.textContent = "✅ Approve Updated Story Plan";
-
-    heading.textContent =
-      "🎬 Scene " + scene.scene_number +
-      (scene.location ? " — " + scene.location : "");
-
-    card.querySelectorAll("p").forEach(p => p.remove());
-
-    addDetail("Characters", scene.characters);
-    addDetail("Action", scene.actions);
-    addDetail("Dialogue", scene.dialogue);
-    addDetail("Camera", scene.camera_direction);
-    addDetail("Continuity", scene.visual_continuity);
-    addDetail("Duration", scene.clip_duration);
-    addDetail("Video Prompt", scene.video_prompt);
-
-    status.textContent =
-      "✏️ Scene " + scene.scene_number + " updated.";
-
-    overlay.remove();
-  });
-
-  buttons.appendChild(saveButton);
-  buttons.appendChild(cancelButton);
-  panel.appendChild(buttons);
-  overlay.appendChild(panel);
-  document.body.appendChild(overlay);
-});
+editButton.addEventListener("click", () =>
+  openStorySceneEditor(scene, card, heading, addDetail)
+);
 
 card.appendChild(editButton);
 
