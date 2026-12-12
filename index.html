@@ -1516,15 +1516,8 @@ function modelSupportsVideoMode(model, mode) {
     spec.description || model?.description || "",
     JSON.stringify(spec.capabilities || {})
   ].join(" ").toLowerCase();
-  const supportsText = textMatch || spec.capabilities?.supportsTextToVideo === true || /text[-_ ]to[-_ ]video|\bt2v\b/.test(declaredModes);
-  const supportsImage = imageMatch || spec.capabilities?.supportsImageToVideo === true || /image[-_ ]to[-_ ]video|\bi2v\b/.test(declaredModes);
-
-  // Some video model records do not publish their input mode in metadata.
-  // Keep those candidates visible rather than silently hiding every model;
-  // Venice's quote endpoint remains the authoritative parameter validator.
-  const modeIsDeclared = supportsText || supportsImage;
-  if (!modeIsDeclared) return true;
-  return mode === "text" ? supportsText : supportsImage;
+  if (mode === "text") return textMatch || spec.capabilities?.supportsTextToVideo === true || /text[-_ ]to[-_ ]video|\bt2v\b/.test(declaredModes);
+  return imageMatch || spec.capabilities?.supportsImageToVideo === true || /image[-_ ]to[-_ ]video|\bi2v\b/.test(declaredModes);
 }
 
 function populateSelect(select, values, fallbackLabel) {
@@ -1570,11 +1563,8 @@ async function loadVideoModels() {
 
     const models = Array.isArray(data) ? data : (data.data || data.models || []);
     const mode = document.getElementById("videoMode").value;
-    // The request already asks Venice for type=video. Do not require a
-    // second exact `type` field: some model-list responses omit it.
     videoModelCatalog = models.filter(model =>
-      getVideoModelId(model) && model.type !== "image" && model.type !== "text" &&
-      !model.offline && model.model_spec?.offline !== true
+      getVideoModelId(model) && model.type === "video" && !model.offline && model.model_spec?.offline !== true
     );
     const matching = videoModelCatalog.filter(model => modelSupportsVideoMode(model, mode));
     matching.sort((a, b) => {
@@ -1629,7 +1619,7 @@ async function loadVideoModels() {
     const models = Array.isArray(data) ? data : (data.data || data.models || []);
     models.forEach(model => {
       const id = getVideoModelId(model);
-      if (!id || model.type === "image" || model.type === "text" || model.offline || model.model_spec?.offline === true || !modelSupportsVideoMode(model, "text")) return;
+      if (!id || model.type !== "video" || model.offline || model.model_spec?.offline === true || !modelSupportsVideoMode(model, "text")) return;
       storyVideoModelOptions.push({
         id,
         name: model.model_spec?.name || model.name || id,
@@ -2094,6 +2084,7 @@ function getStoryVideoParameters(scene) {
       sceneRecord.error = "";
       saveStoryProductionQueue();
       renderStoryProductionQueue();
+      try { await fetch(downloadURL, { method: "DELETE" }); } catch (cleanupError) { console.warn("Private video link cleanup skipped:", cleanupError); }
       try { await videoAPI("/video/complete", { model, queue_id: queueId }); } catch (cleanupError) { console.warn("Video queue cleanup skipped:", cleanupError); }
       statusElement.textContent = "✅ Scene " + sceneRecord.scene_number + " completed and saved in this browser.";
       return;
