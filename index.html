@@ -397,6 +397,18 @@ function openStoryCharacterDB() {
   });
 }
 
+async function deleteStoryVideoBlob(queueId) {
+  if (!queueId) return;
+  const db = await openStoryVideoDB();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORY_VIDEO_STORE, "readwrite");
+    transaction.objectStore(STORY_VIDEO_STORE).delete(queueId);
+    transaction.oncomplete = () => { db.close(); resolve(true); };
+    transaction.onerror = () => { db.close(); reject(transaction.error); };
+    transaction.onabort = () => { db.close(); reject(transaction.error); };
+  });
+}
+
 async function getStoryVideoBlob(queueId) {
   const db = await openStoryVideoDB();
 
@@ -555,39 +567,44 @@ function loadStoryProductionQueue() {
 }
   
 function initializeStoryProductionQueue() {
-  if (
-    !currentStoryPlan ||
-    !Array.isArray(currentStoryPlan.scenes)
-  ) {
-    return;
-  }
+  if (!currentStoryPlan || !Array.isArray(currentStoryPlan.scenes)) return;
 
-    const existingQueue = storyProductionQueue;
+  const previousByScene = new Map(
+    storyProductionQueue.map(item => [String(item.scene_number), item])
+  );
 
-  if (
-    existingQueue.length === currentStoryPlan.scenes.length &&
-        existingQueue.every((item, index) =>
-      item.scene_number ===
-        currentStoryPlan.scenes[index].scene_number &&
-      JSON.stringify(item.scene) ===
-        JSON.stringify(currentStoryPlan.scenes[index])
-    )
-  ) {
-    return;
-  }
-    storyProductionQueue = currentStoryPlan.scenes.map(scene => ({
-    scene_number: scene.scene_number,
-    status: "pending",
-    model: "",
-    queue_id: "",
-    download_url: "",
-    video_url: "",
-    error: "",
-    scene: JSON.parse(JSON.stringify(scene))
-  }));
+  storyProductionQueue = currentStoryPlan.scenes.map(scene => {
+    const previous = previousByScene.get(String(scene.scene_number));
+    const unchanged = previous &&
+      JSON.stringify(previous.scene) === JSON.stringify(scene);
+
+    if (unchanged) return previous;
+
+    if (previous?.video_url && previous.video_url.startsWith("blob:")) {
+      URL.revokeObjectURL(previous.video_url);
+    }
+    if (previous?.video_storage_key) {
+      deleteStoryVideoBlob(previous.video_storage_key).catch(error =>
+        console.warn("Old scene video cleanup skipped:", error)
+      );
+    }
+
+    return {
+      scene_number: scene.scene_number,
+      status: "pending",
+      model: "",
+      queue_id: "",
+      download_url: "",
+      video_url: "",
+      video_storage_key: "",
+      error: "",
+      scene: JSON.parse(JSON.stringify(scene))
+    };
+  });
 
   saveStoryProductionQueue();
 }
+
   function renderStoryProductionQueue() {
   const list = document.getElementById("storyQueueList");
   const status = document.getElementById("storyQueueStatus");
@@ -617,6 +634,7 @@ function initializeStoryProductionQueue() {
 
   if (startButton) {
     startButton.disabled =
+      !localStorage.getItem("venice_approved_story_plan") ||
             !storyProductionQueue.some(
         item =>
           item.status === "pending" ||
@@ -1348,6 +1366,12 @@ editButton.addEventListener("click", () => {
     scene.clip_duration = duration + " seconds";
     scene.video_prompt = inputs.video_prompt.value.trim();
 
+    // Editing changes the plan; require approval again before production.
+    localStorage.removeItem("venice_approved_story_plan");
+    const approveButton = document.getElementById("approveStoryBtn");
+    approveButton.disabled = false;
+    approveButton.textContent = "✅ Approve Updated Story Plan";
+
     heading.textContent =
       "🎬 Scene " + scene.scene_number +
       (scene.location ? " — " + scene.location : "");
@@ -1516,8 +1540,15 @@ function modelSupportsVideoMode(model, mode) {
     spec.description || model?.description || "",
     JSON.stringify(spec.capabilities || {})
   ].join(" ").toLowerCase();
-  if (mode === "text") return textMatch || spec.capabilities?.supportsTextToVideo === true || /text[-_ ]to[-_ ]video|\bt2v\b/.test(declaredModes);
-  return imageMatch || spec.capabilities?.supportsImageToVideo === true || /image[-_ ]to[-_ ]video|\bi2v\b/.test(declaredModes);
+  const supportsText = textMatch || spec.capabilities?.supportsTextToVideo === true || /text[-_ ]to[-_ ]video|\bt2v\b/.test(declaredModes);
+  const supportsImage = imageMatch || spec.capabilities?.supportsImageToVideo === true || /image[-_ ]to[-_ ]video|\bi2v\b/.test(declaredModes);
+
+  // Some video model records do not publish their input mode in metadata.
+  // Keep those candidates visible rather than silently hiding every model;
+  // Venice's quote endpoint remains the authoritative parameter validator.
+  const modeIsDeclared = supportsText || supportsImage;
+  if (!modeIsDeclared) return true;
+  return mode === "text" ? supportsText : supportsImage;
 }
 
 function populateSelect(select, values, fallbackLabel) {
@@ -1563,8 +1594,11 @@ async function loadVideoModels() {
 
     const models = Array.isArray(data) ? data : (data.data || data.models || []);
     const mode = document.getElementById("videoMode").value;
+    // The request already asks Venice for type=video. Do not require a
+    // second exact `type` field: some model-list responses omit it.
     videoModelCatalog = models.filter(model =>
-      getVideoModelId(model) && model.type === "video" && !model.offline && model.model_spec?.offline !== true
+      getVideoModelId(model) && model.type !== "image" && model.type !== "text" &&
+      !model.offline && model.model_spec?.offline !== true
     );
     const matching = videoModelCatalog.filter(model => modelSupportsVideoMode(model, mode));
     matching.sort((a, b) => {
@@ -1619,7 +1653,7 @@ async function loadVideoModels() {
     const models = Array.isArray(data) ? data : (data.data || data.models || []);
     models.forEach(model => {
       const id = getVideoModelId(model);
-      if (!id || model.type !== "video" || model.offline || model.model_spec?.offline === true || !modelSupportsVideoMode(model, "text")) return;
+      if (!id || model.type === "image" || model.type === "text" || model.offline || model.model_spec?.offline === true || !modelSupportsVideoMode(model, "text")) return;
       storyVideoModelOptions.push({
         id,
         name: model.model_spec?.name || model.name || id,
@@ -2084,7 +2118,6 @@ function getStoryVideoParameters(scene) {
       sceneRecord.error = "";
       saveStoryProductionQueue();
       renderStoryProductionQueue();
-      try { await fetch(downloadURL, { method: "DELETE" }); } catch (cleanupError) { console.warn("Private video link cleanup skipped:", cleanupError); }
       try { await videoAPI("/video/complete", { model, queue_id: queueId }); } catch (cleanupError) { console.warn("Video queue cleanup skipped:", cleanupError); }
       statusElement.textContent = "✅ Scene " + sceneRecord.scene_number + " completed and saved in this browser.";
       return;
@@ -2117,6 +2150,11 @@ function getStoryVideoParameters(scene) {
 
   if (!storyProductionQueue.length) {
     alert("No production queue available.");
+    return;
+  }
+
+  if (!localStorage.getItem("venice_approved_story_plan")) {
+    alert("Please approve the current story plan before generating scenes.");
     return;
   }
 
