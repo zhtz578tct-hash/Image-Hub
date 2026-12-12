@@ -55,6 +55,7 @@
     <div class="small">
       Create animated videos from stories or existing images using Venice AI.
       Available models and their content rules are determined by Venice and your API key.
+      Adult-content support is model-specific; Enhanced/uncensored labels are not a guarantee of acceptance.
     </div>
 
     <label class="small">Generation Mode</label>
@@ -157,8 +158,7 @@
 
   <strong>Character References</strong>
   <p class="small">
-    Optional. Add character photos to help maintain visual identity
-    across generated scenes.
+    Character photos can be saved locally here. They are not currently attached to Story Studio video requests, so they do not yet enforce visual identity across scenes.
   </p>
 
   <div id="storyCharacterReferenceList"></div>
@@ -772,7 +772,7 @@ function clearGenerated(){generatedUrls=[];document.getElementById('imgBox').inn
 function updateStats(){const c=document.getElementById('imgCount');if(c)c.textContent=`Gallery: ${gallery.length} image(s)`}
 function genPrompts(){const key=getKey();if(!key){alert('Add Venice API key in Settings');showTab('settings');return}const char=document.getElementById('labChar').value.trim(),style=document.getElementById('labStyle').value.trim(),extra=document.getElementById('labExtra').value.trim();const prompt=`Create exactly 3 distinct detailed image-generation prompts. Return them numbered 1, 2, 3, with each prompt on its own paragraph and no extra commentary. Character: ${char||'none specified'}. Style: ${style||'photorealistic'}. Additional details: ${extra||'invent distinct scenes'}.`;const status=document.getElementById('labStatus'),results=document.getElementById('labResults');status.textContent='Generating prompts…';results.innerHTML='';fetch(VENICE_BASE+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'venice-uncensored',messages:[{role:'user',content:prompt}],temperature:0.9})}).then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()).slice(0,400));return r.json()}).then(d=>{const text=d?.choices?.[0]?.message?.content||'No text returned';status.textContent='Done';text.split(/\n\s*\n/).filter(Boolean).forEach((p,i)=>{const div=document.createElement('div');div.className='prompt-result';div.innerHTML=`<b>Prompt ${i+1}</b><p></p><button class="btn btn-ghost" onclick="copyTextFromNode(this)">Copy</button><button class="btn btn-primary" onclick="useLabPrompt(this)">Use in Studio</button>`;div.querySelector('p').textContent=p.replace(/^\s*\d+[.)-]\s*/,'');results.appendChild(div)})}).catch(e=>status.textContent='Error: '+e.message)}
 function copyTextFromNode(btn){copyText(btn.parentElement.querySelector('p').textContent)}function useLabPrompt(btn){const p=btn.parentElement.querySelector('p').textContent;document.getElementById('imgPrompt').value=p;updatePreview();showTab('studio')}
-function saveKey(){const k=document.getElementById('apiKey').value.trim();if(!k){document.getElementById('keyStatus').textContent='Please enter a key.';return}localStorage.setItem('venice_api_key',k);document.getElementById('keyStatus').textContent='API key saved locally.'}
+function saveKey(){const k=document.getElementById('apiKey').value.trim();if(!k){document.getElementById('keyStatus').textContent='Please enter a key.';return}localStorage.setItem('venice_api_key',k);document.getElementById('keyStatus').textContent='API key saved locally.';if(typeof loadVideoModels==='function')loadVideoModels();if(typeof loadStoryVideoModels==='function')loadStoryVideoModels()}
 function toggleKey(){const el=document.getElementById('apiKey');el.type=el.type==='password'?'text':'password'}function clearKey(){if(!confirm('Remove saved API key?'))return;localStorage.removeItem('venice_api_key');document.getElementById('apiKey').value='';document.getElementById('keyStatus').textContent='Key removed'}function testKey(){document.getElementById('keyStatus').textContent=getKey()?'Key is present ('+getKey().length+' characters). This does not validate it with Venice.':'No API key entered.'}
 function clearAllData(){if(!confirm('Clear API key, saved characters and gallery from this browser?'))return;['venice_api_key','venice_chars_ultra','venice_gallery'].forEach(k=>localStorage.removeItem(k));chars=[];selectedChar=null;gallery=[];document.getElementById('apiKey').value='';loadChars();loadGallery();document.getElementById('selectedInfo').textContent='No character selected';document.getElementById('keyStatus').textContent='Local data cleared'}
 function openHF(which){const urls={face:'https://huggingface.co/spaces',roop:'https://huggingface.co/spaces?search=FaceFusion',inswap:'https://huggingface.co/spaces?search=InSwapper',video:'https://huggingface.co/spaces?search=video%20face%20swap',deepfake:'https://huggingface.co/spaces?search=video%20face%20swap'};window.open(urls[which]||urls.face,'_blank','noopener')}
@@ -787,6 +787,7 @@ function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 let videoImageData = "";
 let videoQuote = null;
 let videoModelsReady = false;
+let videoModelCatalog = [];
 let videoGenerating = false;
 let videoResumeButton = null;
 
@@ -847,10 +848,7 @@ function savePendingVideoJob(queueId, model, queueResult) {
     throw new Error("Venice did not return both a queue ID and model. The job cannot be safely resumed.");
   }
 
-  const downloadURL =
-    queueResult?.download_url ||
-    queueResult?.data?.download_url ||
-    "";
+  const downloadURL = queueResult?.download_url || queueResult?.data?.download_url || "";
 
   pendingVideoJob = {
     queueId: queueId,
@@ -943,6 +941,13 @@ imageGroup.style.display =
     videoQuote = null;
     videoMessage("Source image ready.");
     updateVideoButtons();
+  });
+
+  ["videoDuration", "videoResolution"].forEach(id => {
+    document.getElementById(id).addEventListener("change", () => {
+      videoQuote = null;
+      updateVideoButtons();
+    });
   });
 
   document.getElementById("videoQuoteBtn")
@@ -1215,13 +1220,13 @@ editButton.addEventListener("click", () => {
     {
       key: "characters",
       label: "Characters (one name per line)",
-      value: (scene.characters || []).join("\n"),
+      value: Array.isArray(scene.characters) ? scene.characters.join("\n") : (scene.characters || ""),
       multiline: true
     },
     {
       key: "actions",
       label: "Scene actions",
-      value: (scene.actions || []).join("\n"),
+      value: Array.isArray(scene.actions) ? scene.actions.join("\n") : (scene.actions || ""),
       multiline: true
     },
     {
@@ -1477,11 +1482,65 @@ card.appendChild(editButton);
    LOAD VIDEO MODELS
    ========================================== */
 
+function getVideoModelId(model) {
+  return String(model?.id || model?.model_id || "");
+}
+
+function getVideoModelSpec(modelId, catalog = videoModelCatalog) {
+  return catalog.find(item => getVideoModelId(item) === modelId) || null;
+}
+
+function getVideoConstraints(model) {
+  return model?.model_spec?.constraints || model?.modelSpec?.constraints || {};
+}
+
+function getConstraintList(value) {
+  if (Array.isArray(value)) return value.map(v => String(v));
+  if (value && Array.isArray(value.values)) return value.values.map(v => String(v));
+  if (value && Array.isArray(value.options)) return value.options.map(v => String(v));
+  if (value && Array.isArray(value.allowedValues)) return value.allowedValues.map(v => String(v));
+  if (value && Array.isArray(value.allowed_values)) return value.allowed_values.map(v => String(v));
+  return [];
+}
+
+function modelSupportsVideoMode(model, mode) {
+  const id = getVideoModelId(model).toLowerCase();
+  const spec = model?.model_spec || model?.modelSpec || {};
+  const constraints = getVideoConstraints(model);
+  const textMatch = /(?:text[-_ ]to[-_ ]video|\bt2v\b)/i.test(id);
+  const imageMatch = /(?:image[-_ ]to[-_ ]video|\bi2v\b)/i.test(id);
+  const declaredModes = [
+    ...(Array.isArray(spec.modes) ? spec.modes : []),
+    ...(Array.isArray(constraints.modes) ? constraints.modes : []),
+    ...(Array.isArray(model?.modes) ? model.modes : []),
+    spec.description || model?.description || "",
+    JSON.stringify(spec.capabilities || {})
+  ].join(" ").toLowerCase();
+  if (mode === "text") return textMatch || spec.capabilities?.supportsTextToVideo === true || /text[-_ ]to[-_ ]video|\bt2v\b/.test(declaredModes);
+  return imageMatch || spec.capabilities?.supportsImageToVideo === true || /image[-_ ]to[-_ ]video|\bi2v\b/.test(declaredModes);
+}
+
+function populateSelect(select, values, fallbackLabel) {
+  const previous = select.value;
+  select.innerHTML = "";
+  const options = values.length ? values : [{ value: "", label: fallbackLabel }];
+  options.forEach(item => {
+    const option = document.createElement("option");
+    option.value = typeof item === "string" ? item : item.value;
+    option.textContent = typeof item === "string" ? item : item.label;
+    select.appendChild(option);
+  });
+  if (values.some(item => (typeof item === "string" ? item : item.value) === previous)) {
+    select.value = previous;
+  }
+}
+
 async function loadVideoModels() {
   const select = document.getElementById("videoModel");
   const previousModel = select.value;
   select.innerHTML = '<option value="">Loading models...</option>';
   videoModelsReady = false;
+  videoModelCatalog = [];
 
   if (!getKey()) {
     select.innerHTML = '<option value="">Add API key in Settings</option>';
@@ -1491,73 +1550,50 @@ async function loadVideoModels() {
   }
 
   try {
-    const response = await fetch(
-      VENICE_BASE + "/models?type=video",
-      { headers: { "Authorization": "Bearer " + getKey() } }
-    );
-
+    const response = await fetch(VENICE_BASE + "/models?type=video", {
+      headers: { "Authorization": "Bearer " + getKey() }
+    });
     const raw = await response.text();
     let data;
     try { data = JSON.parse(raw); }
     catch { throw new Error(raw || "Venice returned an unreadable model list."); }
-
     if (!response.ok) {
-      throw new Error(data?.error?.message || data?.message || "Model loading failed (HTTP " + response.status + ").");
+      throw new Error(data?.error?.message || data?.error || data?.message || "Model loading failed (HTTP " + response.status + ").");
     }
 
-    const models = Array.isArray(data)
-      ? data
-      : (data.data || data.models || []);
-
+    const models = Array.isArray(data) ? data : (data.data || data.models || []);
     const mode = document.getElementById("videoMode").value;
-    const matching = models.filter(model => {
-      const id = String(model.id || model.model_id || "");
-      const type = String(model.type || model.task || "").toLowerCase();
-      if (!id) return false;
-
-      // Prefer explicit model IDs, but also accept task metadata when supplied.
-      if (mode === "text") {
-        return id.includes("text-to-video") ||
-          type.includes("text-to-video");
-      }
-      return id.includes("image-to-video") ||
-        type.includes("image-to-video");
+    videoModelCatalog = models.filter(model =>
+      getVideoModelId(model) && model.type === "video" && !model.offline && model.model_spec?.offline !== true
+    );
+    const matching = videoModelCatalog.filter(model => modelSupportsVideoMode(model, mode));
+    matching.sort((a, b) => {
+      const aPreferred = /enhanced|uncensored/i.test(getVideoModelId(a)) ? 1 : 0;
+      const bPreferred = /enhanced|uncensored/i.test(getVideoModelId(b)) ? 1 : 0;
+      return bPreferred - aPreferred;
     });
 
     select.innerHTML = "";
     matching.forEach(model => {
-      const id = String(model.id || model.model_id);
+      const id = getVideoModelId(model);
       const option = document.createElement("option");
       option.value = id;
-      option.textContent = (model.name ? model.name + " (" + id + ")" : id);
+      option.textContent = (model.model_spec?.name || model.name || id) + " (" + id + ")";
       select.appendChild(option);
     });
-
-    if (!select.options.length) {
-      throw new Error(
-        "Venice returned no " +
-        (mode === "image" ? "image-to-video" : "text-to-video") +
-        " models for this API key."
-      );
+    if (!matching.length) {
+      throw new Error("Venice returned no models identified for " + (mode === "image" ? "image-to-video" : "text-to-video") + ". Check the current model list and its mode metadata.");
     }
-
-    if (matching.some(model => String(model.id || model.model_id) === previousModel)) {
-      select.value = previousModel;
-    }
-
+    if (matching.some(model => getVideoModelId(model) === previousModel)) select.value = previousModel;
     updateVideoResolutions();
     videoModelsReady = true;
-
-    videoMessage(
-      pendingVideoJob
-        ? "Models loaded. A saved video job is available; use Resume Retrieval."
-        : "Loaded " + matching.length + " compatible model(s). Choose a model and check its price."
-    );
+    videoMessage(pendingVideoJob
+      ? "Models loaded. A saved video job is available; use Resume Retrieval."
+      : "Loaded " + matching.length + " compatible model(s). Settings are populated from Venice model constraints where available.");
   } catch (error) {
     select.innerHTML = '<option value="">Unable to load models</option>';
     videoMessage("Model loading error: " + error.message);
   }
-
   updateVideoButtons();
 }
 
@@ -1570,72 +1606,54 @@ async function loadVideoModels() {
     select.innerHTML = '<option value="">Add API key in Settings</option>';
     return;
   }
-
   try {
-    const response = await fetch(
-      VENICE_BASE + "/models?type=video",
-      { headers: { "Authorization": "Bearer " + getKey() } }
-    );
-
+    const response = await fetch(VENICE_BASE + "/models?type=video", {
+      headers: { "Authorization": "Bearer " + getKey() }
+    });
     const raw = await response.text();
     let data;
     try { data = JSON.parse(raw); }
     catch { throw new Error(raw || "Unreadable model response."); }
+    if (!response.ok) throw new Error(data?.error?.message || data?.error || data?.message || "Model loading failed.");
 
-    if (!response.ok) {
-      throw new Error(data?.error?.message || data?.message || "Model loading failed.");
-    }
-
-    const models = Array.isArray(data)
-      ? data
-      : (data.data || data.models || []);
-
+    const models = Array.isArray(data) ? data : (data.data || data.models || []);
     models.forEach(model => {
-      const id = String(model.id || model.model_id || "");
-      if (!id || !id.includes("text-to-video")) return;
-
+      const id = getVideoModelId(model);
+      if (!id || model.type !== "video" || model.offline || model.model_spec?.offline === true || !modelSupportsVideoMode(model, "text")) return;
       storyVideoModelOptions.push({
         id,
-        name: model.name || id
+        name: model.model_spec?.name || model.name || id,
+        model
       });
+    });
+    storyVideoModelOptions.sort((a, b) => {
+      const aPreferred = /enhanced|uncensored/i.test(a.id) ? 1 : 0;
+      const bPreferred = /enhanced|uncensored/i.test(b.id) ? 1 : 0;
+      return bPreferred - aPreferred;
     });
 
     const renderOptions = () => {
       const query = (searchInput?.value || "").trim().toLowerCase();
       const filtered = storyVideoModelOptions.filter(model =>
-        model.name.toLowerCase().includes(query) ||
-        model.id.toLowerCase().includes(query)
+        model.name.toLowerCase().includes(query) || model.id.toLowerCase().includes(query)
       );
-
       const previous = select.value;
       select.innerHTML = "";
-
       filtered.forEach(model => {
         const option = document.createElement("option");
         option.value = model.id;
         option.textContent = model.name + " (" + model.id + ")";
         select.appendChild(option);
       });
-
-      if (filtered.some(model => model.id === previous)) {
-        select.value = previous;
-      }
-      if (!filtered.length) {
-        select.innerHTML = '<option value="">No matching text-to-video models</option>';
-      }
+      if (filtered.some(model => model.id === previous)) select.value = previous;
+      if (!filtered.length) select.innerHTML = '<option value="">No matching text-to-video models</option>';
     };
-
     if (searchInput && !searchInput.dataset.listenerAttached) {
       searchInput.addEventListener("input", renderOptions);
       searchInput.dataset.listenerAttached = "yes";
     }
-
     renderOptions();
-
-    if (!storyVideoModelOptions.length) {
-      select.innerHTML = '<option value="">No text-to-video models returned by Venice</option>';
-      console.warn("No text-to-video model IDs were found in Venice model list.");
-    }
+    if (!storyVideoModelOptions.length) select.innerHTML = '<option value="">No text-to-video models returned by Venice</option>';
   } catch (error) {
     select.innerHTML = '<option value="">Unable to load models</option>';
     console.error("Story video model loading failed:", error);
@@ -1644,7 +1662,59 @@ async function loadVideoModels() {
 
 let storyCharacterCount = 0;
 
+async function restoreStoryCharacterReferenceCards() {
+  const list = document.getElementById("storyCharacterReferenceList");
+  if (!list) return;
+  try {
+    const records = await getAllStoryCharacterReferences();
+    list.innerHTML = "";
+    storyCharacterCount = records.length;
+    records.forEach(record => {
+      const card = document.createElement("div");
+      card.style.cssText = "padding:10px;margin-top:10px;border:1px solid #444;border-radius:10px;";
+      const title = document.createElement("strong");
+      title.textContent = record.name || "Unnamed character";
+      card.appendChild(title);
+      const details = document.createElement("p");
+      details.className = "small";
+      const angleCount = Array.isArray(record.anglePhotos) ? record.anglePhotos.length : 0;
+      details.textContent = "Saved locally · " + (record.frontalPhoto ? "1 frontal photo" : "no frontal photo") + " · " + angleCount + " additional angle photo(s).";
+      card.appendChild(details);
+      const preview = document.createElement("div");
+      preview.className = "flex";
+      [record.frontalPhoto, ...(record.anglePhotos || [])].filter(Boolean).forEach(file => {
+        const image = document.createElement("img");
+        image.src = URL.createObjectURL(file);
+        image.alt = "Saved character reference";
+        image.style.cssText = "width:64px;height:64px;object-fit:cover;border-radius:8px;";
+        image.dataset.objectUrl = image.src;
+        preview.appendChild(image);
+      });
+      card.appendChild(preview);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn btn-ghost";
+      remove.textContent = "Remove Character";
+      remove.addEventListener("click", async () => {
+        try {
+          await deleteStoryCharacterReferences(record.characterId);
+          card.querySelectorAll("img[data-object-url]").forEach(img => URL.revokeObjectURL(img.dataset.objectUrl));
+          card.remove();
+          storyCharacterCount = Math.max(0, storyCharacterCount - 1);
+        } catch (error) {
+          alert("Unable to remove saved character references: " + error.message);
+        }
+      });
+      card.appendChild(remove);
+      list.appendChild(card);
+    });
+  } catch (error) {
+    console.error("Saved character references could not be restored:", error);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  restoreStoryCharacterReferenceCards();
   const addButton = document.getElementById(
     "addStoryCharacterReference"
   );
@@ -1763,40 +1833,37 @@ card.appendChild(removeButton);
 ========================================= */
 
 function getVideoParameters() {
-  const model = document.getElementById("videoModel").value;
-
-  const params = {
-    model: model,
-    duration: document.getElementById("videoDuration").value,
-    resolution: document.getElementById("videoResolution").value
-  };
-
-  if (model !== "longcat-distilled-image-to-video") {
-    params.aspect_ratio = "16:9";
-  }
-
+  const modelId = document.getElementById("videoModel").value;
+  const model = getVideoModelSpec(modelId);
+  const constraints = getVideoConstraints(model);
+  const params = { model: modelId };
+  const duration = document.getElementById("videoDuration").value;
+  const resolution = document.getElementById("videoResolution").value;
+  if (duration) params.duration = duration;
+  if (resolution) params.resolution = resolution;
+  const ratios = getConstraintList(constraints.aspect_ratios || constraints.aspectRatios || constraints.aspect_ratio);
+  if (ratios.length && ratios.includes("16:9")) params.aspect_ratio = "16:9";
+  else if (ratios.length) params.aspect_ratio = ratios[0];
   return params;
 }
-  function getStoryVideoParameters(scene) {
-  const model =
-    document.getElementById("storyVideoModel").value;
 
-  const seconds =
-    parseInt(scene.clip_duration, 10) || 10;
-
-  const duration = seconds <= 5 ? "5s" : "10s";
-
-  const resolution = model.includes("minimax-h3")
-    ? "768P"
-    : "720p";
-
-  return {
-    model: model,
-    duration: duration,
-    resolution: resolution,
-    aspect_ratio: "16:9"
-  };
+function getStoryVideoParameters(scene) {
+  const modelId = document.getElementById("storyVideoModel").value;
+  const entry = storyVideoModelOptions.find(item => item.id === modelId)?.model || getVideoModelSpec(modelId);
+  const constraints = getVideoConstraints(entry);
+  const durations = getConstraintList(constraints.durations);
+  const resolutions = getConstraintList(constraints.resolutions);
+  const requestedSeconds = parseInt(scene.clip_duration, 10) || 10;
+  const duration = durations.length
+    ? (durations.find(value => parseInt(value, 10) >= requestedSeconds) || durations[durations.length - 1])
+    : "5s";
+  const params = { model: modelId, duration };
+  if (resolutions.length) params.resolution = resolutions[0];
+  const ratios = getConstraintList(constraints.aspect_ratios || constraints.aspectRatios || constraints.aspect_ratio);
+  if (ratios.length) params.aspect_ratio = ratios.includes("16:9") ? "16:9" : ratios[0];
+  return params;
 }
+
   async function quoteStoryScene(scene) {
   const params = getStoryVideoParameters(scene);
 
@@ -1953,6 +2020,7 @@ function getVideoParameters() {
 
       sceneRecord.status = "completed";
       sceneRecord.error = "";
+      try { await videoAPI("/video/complete", { model, queue_id: queueId }); } catch (cleanupError) { console.warn("Video queue cleanup skipped:", cleanupError); }
 
       saveStoryProductionQueue();
       renderStoryProductionQueue();
@@ -1987,47 +2055,38 @@ function getVideoParameters() {
     }
 
     if (!response.ok) {
-      throw new Error(
-        "HTTP " + response.status + ": " +
-        (
-          data.error?.message ||
-          data.message ||
-          raw
-        )
-      );
+      const error = new Error("HTTP " + response.status + ": " + (data.error?.message || data.error || data.message || raw) +
+        (data.credits_refunded !== undefined ? " (credits_refunded: " + data.credits_refunded + ")" : ""));
+      error.terminal = [400, 413, 422].includes(response.status) || (response.status === 503 && data.credits_refunded === true);
+      throw error;
     }
 
     const videoStatus =
       String(data.status || data.data?.status || data.state || "").toUpperCase();
 
     if (["COMPLETED", "SUCCESS", "SUCCEEDED"].includes(videoStatus)) {
-      const downloadURL =
-        data.download_url ||
-        data.data?.download_url ||
-        data.video_url ||
-        data.data?.video_url ||
-        data.url ||
-        data.data?.url ||
-        sceneRecord.download_url;
+      const downloadURL = sceneRecord.download_url ||
+        data.download_url || data.data?.download_url ||
+        data.video_url || data.data?.video_url || data.url || data.data?.url;
 
       if (!downloadURL) {
-        throw new Error(
-          "Scene completed but no download URL was returned."
-        );
+        throw new Error("Scene completed but Venice returned neither an MP4 response nor a saved download URL.");
       }
 
-      sceneRecord.download_url = downloadURL;
-      sceneRecord.video_url = downloadURL;
+      const fileResponse = await fetch(downloadURL);
+      if (!fileResponse.ok) throw new Error("Scene completed, but video download failed (HTTP " + fileResponse.status + "). Retry retrieval while the private link is valid.");
+      const blob = await fileResponse.blob();
+      if (!blob.size) throw new Error("Venice returned an empty video file.");
+      await saveStoryVideoBlob(sceneRecord.queue_id, blob);
+      sceneRecord.video_storage_key = sceneRecord.queue_id;
+      sceneRecord.video_url = URL.createObjectURL(blob);
       sceneRecord.status = "completed";
       sceneRecord.error = "";
-
       saveStoryProductionQueue();
       renderStoryProductionQueue();
-
-      statusElement.textContent =
-        "✅ Scene " + sceneRecord.scene_number +
-        " completed.";
-
+      try { await fetch(downloadURL, { method: "DELETE" }); } catch (cleanupError) { console.warn("Private video link cleanup skipped:", cleanupError); }
+      try { await videoAPI("/video/complete", { model, queue_id: queueId }); } catch (cleanupError) { console.warn("Video queue cleanup skipped:", cleanupError); }
+      statusElement.textContent = "✅ Scene " + sceneRecord.scene_number + " completed and saved in this browser.";
       return;
     }
 
@@ -2115,10 +2174,14 @@ function getVideoParameters() {
         break;
 
       } catch (error) {
-          sceneRecord.status = sceneRecord.queue_id
-          ? "generating"
-          : "failed";
-
+        if (error.terminal) {
+          sceneRecord.last_queue_id = sceneRecord.queue_id || "";
+          sceneRecord.queue_id = "";
+          sceneRecord.download_url = "";
+          sceneRecord.status = "failed";
+        } else {
+          sceneRecord.status = sceneRecord.queue_id ? "generating" : "failed";
+        }
         sceneRecord.error = error.message;
 
         saveStoryProductionQueue();
@@ -2153,27 +2216,19 @@ function getVideoParameters() {
   }
 }
   function updateVideoResolutions() {
-    const model = document.getElementById("videoModel").value;
-    const select = document.getElementById("videoResolution");
+  const modelId = document.getElementById("videoModel").value;
+  const model = getVideoModelSpec(modelId);
+  const constraints = getVideoConstraints(model);
+  const durationSelect = document.getElementById("videoDuration");
+  const resolutionSelect = document.getElementById("videoResolution");
+  const durations = getConstraintList(constraints.durations);
+  const resolutions = getConstraintList(constraints.resolutions);
 
-  const resolutions = model.includes("minimax-h3")
-  ? ["768P", "2K"]
-  : ["720p", "1080p"];
-
-  const current = select.value;
-
-  select.innerHTML = "";
-
-  resolutions.forEach(resolution => {
-    const option = document.createElement("option");
-    option.value = resolution;
-    option.textContent = resolution;
-    select.appendChild(option);
-  });
-
-  select.value = resolutions.includes(current)
-    ? current
-    : resolutions[0];
+  populateSelect(durationSelect, durations, "5s");
+  if (!durations.length) {
+    durationSelect.innerHTML = '<option value="5s">5 seconds (default)</option>';
+  }
+  populateSelect(resolutionSelect, resolutions, "Default resolution");
 }
 
 /* ==========================================
@@ -2306,7 +2361,13 @@ if (mode === "image" && !videoImageData) {
     await retrieveVideo(queueId, params.model, result);
 
   } catch (error) {
-    if (pendingVideoJob) {
+    if (error.terminal) {
+      const failedQueueId = pendingVideoJob?.queueId || "unknown";
+      clearPendingVideoJob();
+      videoQuote = null;
+      videoMessage("The Venice job failed permanently (Queue ID: " + failedQueueId + "). " + error.message + "\nCheck whether credits were refunded before submitting a new generation.");
+      document.getElementById("videoResult").innerHTML = '<span class="small" style="color:#ff6b6b">The job failed. Review the error and check your Venice balance before generating again.</span>';
+    } else if (pendingVideoJob) {
       videoMessage(
         "Video retrieval stopped: " + error.message +
         "\n\nYour pending job is saved." +
@@ -2372,13 +2433,17 @@ async function resumeVideoRetrieval() {
     );
 
   } catch (error) {
-    videoMessage(
-      "Retrieval could not be completed: " +
-      error.message +
-      "\n\nYour pending job is preserved." +
-      "\nQueue ID: " + job.queueId +
-      "\nYou can try Resume Retrieval again."
-    );
+    if (error.terminal) {
+      clearPendingVideoJob();
+      videoQuote = null;
+      videoMessage("The saved Venice job has failed and cannot be resumed (Queue ID: " + job.queueId + "). " + error.message + "\nCheck your balance before starting another generation.");
+    } else {
+      videoMessage(
+        "Retrieval could not be completed: " + error.message +
+        "\n\nYour pending job is preserved.\nQueue ID: " + job.queueId +
+        "\nYou can try Resume Retrieval again."
+      );
+    }
 
   } finally {
     videoGenerating = false;
@@ -2395,167 +2460,71 @@ async function resumeVideoRetrieval() {
    ========================================== */
 
 async function retrieveVideo(queueId, model, queueResult) {
-  const resultBox = document.getElementById("videoResult");
-
-  const downloadURL =
-    queueResult?.download_url ||
-    queueResult?.data?.download_url ||
-    pendingVideoJob?.downloadURL ||
-    "";
+  const downloadURL = queueResult?.download_url || queueResult?.data?.download_url || pendingVideoJob?.downloadURL || "";
 
   for (let attempt = 1; attempt <= 90; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 5000));
-
     let response;
-
     try {
-      response = await fetch(
-        VENICE_BASE + "/video/retrieve",
-        {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + getKey(),
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            model: model,
-            queue_id: queueId,
-            delete_media_on_completion: false
-          })
-        }
-      );
-
+      response = await fetch(VENICE_BASE + "/video/retrieve", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + getKey(), "Content-Type": "application/json" },
+        body: JSON.stringify({ model, queue_id: queueId, delete_media_on_completion: false })
+      });
     } catch (error) {
-      videoMessage(
-        "Network error during retrieval: " +
-        error.message +
-        "\nRetrying... " + attempt + "/90"
-      );
-
+      videoMessage("Network error during retrieval: " + error.message + "\nRetrying... " + attempt + "/90");
       continue;
     }
 
-    const contentType =
-      (response.headers.get("content-type") || "")
-        .toLowerCase();
-
-    /* Venice returned completed MP4 directly */
-
+    const contentType = (response.headers.get("content-type") || "").toLowerCase();
     if (response.ok && contentType.includes("video/mp4")) {
       const blob = await response.blob();
-
-      const videoURL = URL.createObjectURL(blob);
-
-      showGeneratedVideo(videoURL);
-
+      if (!blob.size) throw new Error("Venice returned an empty MP4 file.");
+      showGeneratedVideo(URL.createObjectURL(blob));
+      try { await videoAPI("/video/complete", { model, queue_id: queueId }); } catch (cleanupError) { console.warn("Video queue cleanup skipped:", cleanupError); }
       clearPendingVideoJob();
-
-      videoMessage(
-        "Video generation completed successfully."
-      );
-
+      videoMessage("Video generation completed and the MP4 was received.");
       return;
     }
 
-    /* Handle JSON responses */
-
     const raw = await response.text();
-
-    let data = {};
-
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      data = { message: raw };
-    }
-
-    /* Retry temporary server errors */
+    let data;
+    try { data = JSON.parse(raw); } catch { data = { message: raw }; }
 
     if ([500, 502, 503].includes(response.status)) {
-      videoMessage(
-        "Venice retrieval temporarily failed (HTTP " +
-        response.status +
-        "). Retrying... " +
-        attempt + "/90\nQueue ID: " + queueId
-      );
-
+      videoMessage("Venice retrieval temporarily failed (HTTP " + response.status + "). Retrying... " + attempt + "/90\nQueue ID: " + queueId);
       await new Promise(resolve => setTimeout(resolve, 10000));
-
       continue;
     }
-
     if (!response.ok) {
-      throw new Error(
-        "HTTP " + response.status + ": " +
-        (
-          data.error?.message ||
-          data.error ||
-          data.message ||
-          raw
-        )
-      );
+      const detail = data?.error?.message || data?.error || data?.message || raw;
+      const refunded = data?.credits_refunded;
+      const terminalError = new Error("HTTP " + response.status + ": " + detail + (refunded !== undefined ? " (credits_refunded: " + refunded + ")." : ".") + " This queue job is not safe to poll again.");
+      terminalError.terminal = [400, 413, 422].includes(response.status) || (response.status === 503 && refunded === true);
+      throw terminalError;
     }
 
-    const status =
-      String(data.status || data.data?.status || data.state || "").toUpperCase();
-
-    const completedURL =
-      data.download_url ||
-      data.data?.download_url ||
-      data.video_url ||
-      data.data?.video_url ||
-      data.url ||
-      data.data?.url ||
-      downloadURL;
-
-    /* Video completed */
-
-    if (status === "COMPLETED" || status === "SUCCESS" || status === "SUCCEEDED") {
-      if (completedURL) {
-        if (pendingVideoJob) {
-          pendingVideoJob.downloadURL = completedURL;
-          try {
-            localStorage.setItem(VIDEO_PENDING_JOB_KEY, JSON.stringify(pendingVideoJob));
-          } catch (storageError) {
-            console.warn("Could not update saved video URL:", storageError);
-          }
-        }
-        showGeneratedVideo(completedURL);
-
-        clearPendingVideoJob();
-
-        videoMessage(
-          "Video completed. Open the download link to retrieve your MP4."
-        );
-
-        return;
-      }
-
-      throw new Error(
-        "Video completed, but Venice did not provide a download URL."
-      );
+    const status = String(data?.status || data?.data?.status || data?.state || "").toUpperCase();
+    if (["COMPLETED", "SUCCESS", "SUCCEEDED"].includes(status)) {
+      if (!downloadURL) throw new Error("Venice reported COMPLETED but this job has no download_url. The API's documented JSON-completed flow requires the URL saved from the original queue response.");
+      const fileResponse = await fetch(downloadURL);
+      if (!fileResponse.ok) throw new Error("Video is complete, but its private download link returned HTTP " + fileResponse.status + ". The link may have expired; queue ID: " + queueId);
+      const blob = await fileResponse.blob();
+      if (!blob.size) throw new Error("Venice returned an empty video file.");
+      showGeneratedVideo(URL.createObjectURL(blob));
+      try { await fetch(downloadURL, { method: "DELETE" }); } catch (cleanupError) { console.warn("Private download link cleanup skipped:", cleanupError); }
+      try { await videoAPI("/video/complete", { model, queue_id: queueId }); } catch (cleanupError) { console.warn("Video queue cleanup skipped:", cleanupError); }
+      clearPendingVideoJob();
+      videoMessage("Video completed and downloaded into the browser session.");
+      return;
     }
-
-    /* Unexpected terminal status */
 
     if (status && !["PROCESSING", "QUEUED", "PENDING", "IN_PROGRESS"].includes(status)) {
-      throw new Error(
-        "Unexpected video status: " +
-        status + "\n" + raw
-      );
+      throw new Error("Unexpected video status: " + status + "\n" + raw);
     }
-
-    videoMessage(
-      "Video processing... " +
-      attempt + "/90\n" +
-      "Queue ID: " + queueId
-    );
+    videoMessage("Video processing... " + attempt + "/90\nQueue ID: " + queueId);
   }
-
-  throw new Error(
-    "Video retrieval timed out after 90 attempts." +
-    "\nQueue ID: " + queueId
-  );
+  throw new Error("Video retrieval timed out after 90 attempts.\nQueue ID: " + queueId);
 }
 
 /* ==========================================
@@ -2601,16 +2570,17 @@ saveButton.onclick = async () => {
       { type: "video/mp4" }
     );
 
-    if (
-      navigator.canShare &&
-      navigator.canShare({ files: [file] })
-    ) {
-      await navigator.share({
-        files: [file],
-        title: "Generated Video"
-      });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Generated Video" });
     } else {
-      throw new Error("File sharing is not supported here.");
+      const objectURL = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectURL;
+      link.download = "Venice-Generated-Video.mp4";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectURL), 60000);
     }
 
   } catch (error) {
