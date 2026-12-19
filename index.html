@@ -54,7 +54,7 @@
 
     <label class="small">1. Source Head Image</label>
     <input type="file" id="headSwapSource" accept="image/*" onchange="showUploadPreview(this,'headSwapSourcePreview')">
-    <div id="headSwapSourcePreview" class="edit-preview"></div>
+    <img id="headSwapSourcePreview" style="display:none;max-width:100%;max-height:240px;object-fit:contain;border-radius:8px">
 
     <label class="small">2. Target Body Image</label>
     <input type="file" id="headSwapTarget" accept="image/*">
