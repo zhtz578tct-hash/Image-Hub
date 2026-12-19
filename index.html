@@ -61,6 +61,9 @@
     <div id="headSwapTargetPreview" class="edit-preview"></div>
     <label class="small">3. Head Swap Instructions</label>
 <textarea id="headSwapPrompt" rows="4" placeholder="Describe how the source head should be transferred onto the target body. Preserve the source person's facial identity, hairstyle and natural skin tone."></textarea>
+    <button class="btn btn-primary" id="headSwapBtn" onclick="runHeadSwap()">🔄 Generate Head Swap</button>
+<div id="headSwapStatus" class="small"></div>
+<div id="headSwapResult" class="edit-preview"></div>
   </div>
 </div>
 <div id="view-faceswap" class="view"><div class="card"><b>🔄 Face Swap / Hugging Face</b><div class="small">Open external face-swap tools.</div><div class="flex"><button class="btn btn-hf" onclick="openHF('face')">🤗 Face Swap</button><button class="btn btn-ghost" onclick="openHF('roop')">FaceFusion</button><button class="btn btn-ghost" onclick="openHF('inswap')">InSwapper</button></div><div class="small" style="margin-top:10px">Use only images you have permission to edit and follow the selected service's rules.</div></div><div class="card"><b>📸 Face Swap Guide</b><div class="small">1. Upload your source photo in the external tool.<br>2. Upload a face reference you have permission to use.<br>3. Run the swap.<br>4. Download the result.</div></div></div>
