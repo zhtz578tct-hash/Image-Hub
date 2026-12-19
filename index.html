@@ -57,6 +57,7 @@
     <img id="headSwapSourcePreview" style="display:none;max-width:100%;max-height:240px;object-fit:contain;border-radius:8px">
 
     <label class="small">2. Target Body Image</label>
+    <input type="file" id="headSwapTarget" accept="image/*" onchange="showUploadPreview(this,'headSwapTargetPreview')">
     <img id="headSwapTargetPreview" style="display:none;max-width:100%;max-height:240px;object-fit:contain;border-radius:8px">
     <label class="small">3. Head Swap Instructions</label>
 <textarea id="headSwapPrompt" rows="4" placeholder="Describe how the source head should be transferred onto the target body. Preserve the source person's facial identity, hairstyle and natural skin tone."></textarea>
