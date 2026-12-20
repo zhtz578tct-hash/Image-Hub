@@ -93,7 +93,6 @@
   <label class="small">Smoothing Strength</label>
   <input type="range" id="retouchStrength" min="1" max="10" value="4" style="width:100%;">
 </div>
-  </div>
     <div id="retouchActions" style="display:none;margin-top:12px;" class="flex">
   <button class="btn" type="button" onclick="undoRetouch()">↶ Undo</button>
   <button class="btn" type="button" onclick="resetRetouch()">↻ Reset</button>
@@ -1035,6 +1034,7 @@ function addEditP(t){const el=document.getElementById('editPrompt');el.value=el.
 function loadRetouchImage(event){
   const file=event.target.files[0];
   if(!file)return;
+  retouchHistory=[];
   const img=document.getElementById('retouchPreview');
   const canvas=document.getElementById('retouchCanvas');
   const ctx=canvas.getContext('2d');
