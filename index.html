@@ -1071,10 +1071,10 @@ function loadRetouchImage(event) {
     canvas.style.touchAction = 'none';
     canvas.style.cursor = 'crosshair';
 
-    canvas.onpointerdown = startRetouch;
-    window.onpointermove = moveRetouch;
-    window.onpointerup = stopRetouch;
-    window.onpointercancel = stopRetouch;
+canvas.onpointerdown = startRetouch;
+canvas.onpointermove = moveRetouch;
+canvas.onpointerup = stopRetouch;
+canvas.onpointercancel = stopRetouch;
 
     document.getElementById('retouchControls').style.display = 'block';
     document.getElementById('retouchActions').style.display = 'flex';
