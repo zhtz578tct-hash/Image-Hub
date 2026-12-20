@@ -2760,4 +2760,52 @@ saveButton.onclick = async () => {
 box.appendChild(saveButton);
 }
 
-</script></body></html>
+</script>
+
+<script type="module">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
+
+let clothingParser = null;
+
+window.detectClothingMask = async function() {
+  const status = document.getElementById("smartMaskStatus");
+  const image = document.getElementById("smartMaskSourcePreview");
+  const button = document.getElementById("smartMaskDetectBtn");
+
+  if (!image || !image.src || image.style.display === "none") {
+    status.textContent = "Please upload an image first.";
+    return;
+  }
+
+  button.disabled = true;
+
+  try {
+    status.textContent = "Loading clothing detection model...";
+
+    if (!clothingParser) {
+      clothingParser = await pipeline(
+        "image-segmentation",
+        "faisal-shohag/fashn-human-parser-onnx",
+        { dtype: "q8" }
+      );
+    }
+
+    status.textContent = "Detecting clothing regions...";
+
+    const results = await clothingParser(image);
+
+    const labels = [...new Set(results.map(item => item.label))];
+
+    status.textContent = "Detected categories: " + labels.join(", ");
+
+  } catch (error) {
+    console.error("Smart Mask error:", error);
+    status.textContent = "Detection failed: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+</script>
+
+</body>
+</html>
