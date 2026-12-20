@@ -1045,6 +1045,16 @@ function loadRetouchImage(event){
     ctx.drawImage(img,0,0);
     img.style.display='none';
     canvas.style.display='block';
+    canvas.onpointerdown=(e)=>{
+  e.preventDefault();
+  startRetouch(e);
+};
+canvas.onpointermove=(e)=>{
+  e.preventDefault();
+  moveRetouch(e);
+};
+canvas.onpointerup=stopRetouch;
+canvas.onpointercancel=stopRetouch;
     document.getElementById('retouchControls').style.display='block';
     document.getElementById('retouchActions').style.display='flex';
     document.getElementById('retouchStatus').textContent='Image loaded. Ready to retouch.';
