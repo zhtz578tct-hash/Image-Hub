@@ -51,6 +51,11 @@
   <div class="card">
     <b>🎯 Smart Clothing Mask</b>
     <p class="small">Upload an image to identify and select clothing regions for editing.</p>
+
+<label class="small">1. Upload Image</label>
+<input type="file" id="smartMaskSource" accept="image/*" onchange="showUploadPreview(this,'smartMaskSourcePreview')">
+
+<img id="smartMaskSourcePreview" style="display:none;max-width:100%;max-height:360px;object-fit:contain;border-radius:8px">
   </div>
 </div>
   <div id="view-headswap" class="view">
