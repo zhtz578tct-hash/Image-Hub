@@ -1041,9 +1041,11 @@ function loadRetouchImage(event){
   const ctx=canvas.getContext('2d');
   const url=URL.createObjectURL(file);
   img.onload=()=>{
-    canvas.width=img.naturalWidth;
-    canvas.height=img.naturalHeight;
-    ctx.drawImage(img,0,0);
+    const maxSide=1800;
+const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+canvas.width=Math.round(img.naturalWidth*scale);
+canvas.height=Math.round(img.naturalHeight*scale);
+ctx.drawImage(img,0,0,canvas.width,canvas.height);
     img.style.display='none';
     canvas.style.display='block';
     canvas.onpointerdown=(e)=>{
