@@ -2872,6 +2872,83 @@ function renderSmartMaskRegionOptions() {
   panel.style.display = labels.length ? "block" : "none";
 }
 
+window.applySmartMaskComposite = async function(sourceFile, editedBlob) {
+  if (!smartMaskSegments.length || !smartMaskSelectedLabels.size) {
+    throw new Error("Detect clothing and select at least one clothing region first.");
+  }
+
+  const original = await createImageBitmap(sourceFile);
+  const edited = await createImageBitmap(editedBlob);
+
+  const width = original.width;
+  const height = original.height;
+
+  // Build a mask from the selected clothing segments.
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = width;
+  maskCanvas.height = height;
+
+  const maskCtx = maskCanvas.getContext("2d");
+  const maskImage = maskCtx.createImageData(width, height);
+
+  for (const segment of smartMaskSegments) {
+    if (!smartMaskSelectedLabels.has(segment.label)) continue;
+
+    const mask = segment.mask;
+    const data = mask.data;
+    const channels = mask.channels || 1;
+
+    for (let y = 0; y < height; y++) {
+      const my = Math.floor(y * mask.height / height);
+
+      for (let x = 0; x < width; x++) {
+        const mx = Math.floor(x * mask.width / width);
+        const index = (my * mask.width + mx) * channels;
+
+        if (data[index] > 127) {
+          const pixel = (y * width + x) * 4;
+          maskImage.data[pixel] = 255;
+          maskImage.data[pixel + 1] = 255;
+          maskImage.data[pixel + 2] = 255;
+          maskImage.data[pixel + 3] = 255;
+        }
+      }
+    }
+  }
+
+  maskCtx.putImageData(maskImage, 0, 0);
+
+  // Keep the original image as the untouched background.
+  const resultCanvas = document.createElement("canvas");
+  resultCanvas.width = width;
+  resultCanvas.height = height;
+
+  const resultCtx = resultCanvas.getContext("2d");
+  resultCtx.drawImage(original, 0, 0, width, height);
+
+  // Retain edited pixels only inside the selected mask.
+  const editedCanvas = document.createElement("canvas");
+  editedCanvas.width = width;
+  editedCanvas.height = height;
+
+  const editedCtx = editedCanvas.getContext("2d");
+  editedCtx.drawImage(edited, 0, 0, width, height);
+
+  editedCtx.globalCompositeOperation = "destination-in";
+  editedCtx.drawImage(maskCanvas, 0, 0);
+
+  resultCtx.drawImage(editedCanvas, 0, 0);
+
+  original.close();
+  edited.close();
+
+  return new Promise((resolve, reject) => {
+    resultCanvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error("Could not create the masked image."));
+    }, "image/png");
+  });
+};
 
 window.detectClothingMask = async function() {
   const status = document.getElementById("smartMaskStatus");
