@@ -83,6 +83,9 @@
   <div class="card">
     <b>🖌️ Retouch Studio</b>
     <p class="small">Retouch your images with local browser-based tools.</p>
+<label class="small">1. Upload Image</label>
+<input type="file" id="retouchSource" accept="image/*" onchange="loadRetouchImage(event)">
+<img id="retouchPreview" style="display:none;max-width:100%;margin-top:12px;border-radius:10px;">
   </div>
 </div>
   <div id="view-headswap" class="view">
