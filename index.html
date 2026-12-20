@@ -47,6 +47,12 @@
 </details>
 <textarea id="editPrompt" placeholder="Describe edits here. Studio presets can also be added here."></textarea><div class="flex"><button class="btn btn-primary" id="editBtn" style="flex:2" onclick="runImageEdit()">✨ Edit Image</button><button class="btn btn-ghost" onclick="clearEditInputs()">Clear</button></div><div id="editStatus" class="small status" style="margin-top:8px"></div><div class="imgbox" id="editResultBox" style="margin-top:10px"><span class="small">Edited image will appear here</span></div></div></div>
 <div id="view-prompt" class="view"><div class="card"><b>💋 Prompt Lab - Venice Chat</b><br><span class="small">Generate three distinct image prompts. Review and copy any result.</span><br><br><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><input id="labChar" placeholder="Character description (optional)"><input id="labStyle" placeholder="Style e.g. cinematic, photorealistic"></div><div><button class="btn btn-primary" style="width:100%" onclick="genPrompts()">✨ Generate 3 Prompts</button></div></div><textarea id="labExtra" placeholder="Optional scene, mood, or details"></textarea></div><div id="labStatus" class="small status"></div><div id="labResults"></div></div>
+  <div id="view-smartmask" class="view">
+  <div class="card">
+    <b>🎯 Smart Clothing Mask</b>
+    <p class="small">Upload an image to identify and select clothing regions for editing.</p>
+  </div>
+</div>
   <div id="view-headswap" class="view">
   <div class="card">
     <b>🔄 Head Swap Studio</b>
