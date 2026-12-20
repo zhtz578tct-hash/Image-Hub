@@ -2773,6 +2773,8 @@ box.appendChild(saveButton);
 import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 
 let clothingParser = null;
+  let smartMaskSegments = [];
+let smartMaskSelectedLabels = new Set();
 
 window.detectClothingMask = async function() {
   const status = document.getElementById("smartMaskStatus");
