@@ -1090,6 +1090,7 @@ canvas.ontouchstart = function(e) {
 
 document.ontouchmove = function(e) {
   if (!retouchDrawing || !e.touches.length) return;
+  document.getElementById('retouchStatus').textContent = 'Touch movement detected';
   const t = e.touches[0];
   moveRetouch({
     pointerId: 1,
