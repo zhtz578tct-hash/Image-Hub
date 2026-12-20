@@ -86,7 +86,20 @@
 <label class="small">1. Upload Image</label>
 <input type="file" id="retouchSource" accept="image/*" onchange="loadRetouchImage(event)">
 <img id="retouchPreview" style="display:none;max-width:100%;margin-top:12px;border-radius:10px;">
+    <canvas id="retouchCanvas" style="display:none;max-width:100%;width:100%;margin-top:12px;border-radius:10px;touch-action:none;"></canvas>
+    <div id="retouchControls" style="display:none;margin-top:12px;">
+  <label class="small">Brush Size</label>
+  <input type="range" id="retouchBrushSize" min="5" max="80" value="25" style="width:100%;">
+  <label class="small">Smoothing Strength</label>
+  <input type="range" id="retouchStrength" min="1" max="10" value="4" style="width:100%;">
+</div>
   </div>
+    <div id="retouchActions" style="display:none;margin-top:12px;" class="flex">
+  <button class="btn" type="button" onclick="undoRetouch()">↶ Undo</button>
+  <button class="btn" type="button" onclick="resetRetouch()">↻ Reset</button>
+  <button class="btn btn-primary" type="button" onclick="downloadRetouch()">⬇ Download</button>
+</div>
+<div id="retouchStatus" class="small" style="margin-top:10px;"></div>
 </div>
   <div id="view-headswap" class="view">
   <div class="card">
