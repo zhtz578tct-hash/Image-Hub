@@ -1090,6 +1090,7 @@ function startRetouch(e){
   if(!canvas.width)return;
   saveRetouchHistory();
   retouchDrawing=true;
+  document.getElementById('retouchStatus').textContent='Brush touch detected.';
   canvas.setPointerCapture(e.pointerId);
   const p=getRetouchPosition(e);
   retouchLastX=p.x;
