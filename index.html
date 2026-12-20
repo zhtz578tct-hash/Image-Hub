@@ -64,6 +64,17 @@
   <div id="smartMaskRegionOptions" class="flex"></div>
 </div>
     <button class="btn btn-primary" id="smartMaskDetectBtn" onclick="detectClothingMask()">🎯 Detect Clothing</button>
+    <textarea id="smartMaskEditPrompt" placeholder="Describe the clothing change, e.g. Change the selected top to deep red silk fabric while preserving its fit and shape."></textarea>
+
+<button class="btn btn-primary" id="smartMaskEditBtn" type="button" onclick="runSmartMaskEdit()">
+  ✨ Apply Masked Edit
+</button>
+
+<div id="smartMaskEditStatus" class="small status"></div>
+
+<div class="imgbox" id="smartMaskEditResult">
+  <span class="small">Masked editing result will appear here</span>
+</div>
 <div id="smartMaskStatus" class="small"></div>
   </div>
 </div>
