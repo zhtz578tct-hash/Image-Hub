@@ -1100,6 +1100,7 @@ function startRetouch(e){
 
 function moveRetouch(e){
   if(!retouchDrawing)return;
+  document.getElementById('retouchStatus').textContent='Brush moving...';
 
   const canvas=document.getElementById('retouchCanvas');
   const ctx=canvas.getContext('2d');
