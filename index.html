@@ -2952,7 +2952,7 @@ expandedMaskCanvas.height = height;
 
 const expandedMaskCtx = expandedMaskCanvas.getContext("2d");
 expandedMaskCtx.shadowColor = "rgba(255,255,255,1)";
-expandedMaskCtx.shadowBlur = Math.max(10, Math.round(Math.min(width, height) * 0.012));
+expandedMaskCtx.shadowBlur = Math.max(12, Math.round(Math.min(width, height) * 0.014));
 expandedMaskCtx.drawImage(maskCanvas, 0, 0);
 expandedMaskCtx.shadowBlur = 0;
 expandedMaskCtx.drawImage(maskCanvas, 0, 0);
