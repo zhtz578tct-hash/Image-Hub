@@ -2792,7 +2792,7 @@ window.detectClothingMask = async function() {
 
     status.textContent = "Detecting clothing regions...";
 
-    const results = await clothingParser(image);
+    const results = await clothingParser(image.src);
 
     const labels = [...new Set(results.map(item => item.label))];
 
