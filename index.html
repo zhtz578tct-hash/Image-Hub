@@ -2961,6 +2961,110 @@ window.applySmartMaskComposite = async function(sourceFile, editedBlob) {
   });
 };
 
+  
+window.runSmartMaskEdit = async function() {
+  const source = document.getElementById("smartMaskSource").files[0];
+  const prompt = document.getElementById("smartMaskEditPrompt").value.trim();
+  const status = document.getElementById("smartMaskEditStatus");
+  const resultBox = document.getElementById("smartMaskEditResult");
+  const button = document.getElementById("smartMaskEditBtn");
+
+  const key = window.getKey();
+
+  if (!key) {
+    status.textContent = "Please add your Venice API key in Settings.";
+    return;
+  }
+
+  if (!source) {
+    status.textContent = "Please upload an original image first.";
+    return;
+  }
+
+  if (!smartMaskSegments.length || !smartMaskSelectedLabels.size) {
+    status.textContent = "Please detect clothing and select a region first.";
+    return;
+  }
+
+  if (!prompt) {
+    status.textContent = "Please describe the clothing change.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "⏳ Sending image to Qwen...";
+  resultBox.textContent = "Processing masked edit...";
+
+  try {
+    const form = new FormData();
+
+    form.append("model", "qwen-image-3-edit");
+    form.append("prompt", prompt);
+    form.append("safe_mode", "false");
+    form.append("image", source, source.name);
+
+    const response = await fetch(
+      "https://api.venice.ai/api/v1/image/edit",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + key
+        },
+        body: form
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        "HTTP " + response.status + ": " +
+        (await response.text()).slice(0, 500)
+      );
+    }
+
+    const editedBlob = await response.blob();
+
+    if (!editedBlob.type.startsWith("image/")) {
+      throw new Error("Qwen returned an unexpected response.");
+    }
+
+    status.textContent = "🎯 Applying selected clothing mask...";
+
+    const finalBlob = await window.applySmartMaskComposite(
+      source,
+      editedBlob
+    );
+
+    const finalURL = URL.createObjectURL(finalBlob);
+
+    resultBox.innerHTML = "";
+
+    const image = document.createElement("img");
+    image.src = finalURL;
+    image.alt = "Smart Mask edited image";
+    image.style.maxWidth = "100%";
+    image.style.maxHeight = "600px";
+
+    const download = document.createElement("a");
+    download.href = finalURL;
+    download.download = "smart-mask-edited.png";
+    download.className = "btn btn-primary";
+    download.textContent = "💾 Download Edited Image";
+
+    resultBox.appendChild(image);
+    resultBox.appendChild(download);
+
+    status.textContent =
+      "✅ Masked editing completed. Original pixels outside the selected regions were preserved.";
+
+  } catch (error) {
+    console.error("Smart Mask editing error:", error);
+    status.textContent = "❌ " + error.message;
+    resultBox.textContent = "Editing failed. See the error above.";
+  } finally {
+    button.disabled = false;
+  }
+};
+
 window.detectClothingMask = async function() {
   const status = document.getElementById("smartMaskStatus");
   const image = document.getElementById("smartMaskSourcePreview");
