@@ -2797,7 +2797,60 @@ window.detectClothingMask = async function() {
 
     const labels = [...new Set(results.map(item => item.label))];
 
-    status.textContent = "Detected categories: " + labels.join(", ");
+const clothingLabels = new Set([
+  "top", "dress", "skirt", "pants", "belt", "scarf"
+]);
+
+const clothingResults = results.filter(item =>
+  clothingLabels.has(String(item.label).toLowerCase())
+);
+
+const canvas = document.getElementById("smartMaskCanvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = image.naturalWidth;
+canvas.height = image.naturalHeight;
+
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+const overlay = ctx.createImageData(
+  canvas.width,
+  canvas.height
+);
+
+for (const segment of clothingResults) {
+  const mask = segment.mask;
+  const maskData = mask.data;
+  const channels = mask.channels || 1;
+
+  for (let y = 0; y < canvas.height; y++) {
+    const my = Math.floor(y * mask.height / canvas.height);
+
+    for (let x = 0; x < canvas.width; x++) {
+      const mx = Math.floor(x * mask.width / canvas.width);
+
+      const maskIndex = (my * mask.width + mx) * channels;
+
+      if (maskData[maskIndex] > 127) {
+        const index = (y * canvas.width + x) * 4;
+
+        overlay.data[index] = 255;
+        overlay.data[index + 1] = 59;
+        overlay.data[index + 2] = 92;
+        overlay.data[index + 3] = 115;
+      }
+    }
+  }
+}
+
+ctx.putImageData(overlay, 0, 0);
+canvas.style.display = "block";
+
+status.textContent =
+  "Detected categories: " + labels.join(", ") +
+  "\nClothing regions highlighted: " +
+  clothingResults.map(item => item.label).join(", ");
 
   } catch (error) {
     console.error("Smart Mask error:", error);
