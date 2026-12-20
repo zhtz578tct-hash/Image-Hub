@@ -1032,170 +1032,283 @@ function addP(t){const el=document.getElementById('imgPrompt');el.value=el.value
 function clearP(){document.getElementById('imgPrompt').value='';updatePreview()}
 function updatePreview(){let p=document.getElementById('imgPrompt')?.value.trim()||'',f=p;if(selectedChar)f=`${selectedChar.face}, ${selectedChar.body}, ${p}`;f+=imgMode==='nude'?', nude, realistic texture':', stylish, sensual';f+=', high detail';const el=document.getElementById('preview');if(el)el.textContent=f.slice(0,500)||'Tap presets or enter a prompt…'}
 function addEditP(t){const el=document.getElementById('editPrompt');el.value=el.value?el.value+'; '+t:t}
-function loadRetouchImage(event){
-  const file=event.target.files[0];
-  if(!file)return;
-  retouchHistory=[];
-  const img=document.getElementById('retouchPreview');
-  const canvas=document.getElementById('retouchCanvas');
-  const ctx=canvas.getContext('2d');
-  const url=URL.createObjectURL(file);
-  img.onload=()=>{
-    const maxSide=1800;
-const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
-canvas.width=Math.round(img.naturalWidth*scale);
-canvas.height=Math.round(img.naturalHeight*scale);
-ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    img.style.display='none';
-    canvas.style.display='block';
-    canvas.onpointerdown=(e)=>{
-  e.preventDefault();
-  startRetouch(e);
-};
-canvas.onpointermove=(e)=>{
-  e.preventDefault();
-  moveRetouch(e);
-};
-canvas.onpointerup=stopRetouch;
-canvas.onpointercancel=stopRetouch;
-    document.getElementById('retouchControls').style.display='block';
-    document.getElementById('retouchActions').style.display='flex';
-    document.getElementById('retouchStatus').textContent='Image loaded. Ready to retouch.';
+
+let retouchDrawing = false;
+let retouchPointerId = null;
+let retouchLastX = 0;
+let retouchLastY = 0;
+let retouchHistory = [];
+
+function loadRetouchImage(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const img = document.getElementById('retouchPreview');
+  const canvas = document.getElementById('retouchCanvas');
+  const ctx = canvas.getContext('2d');
+
+  retouchDrawing = false;
+  retouchPointerId = null;
+  retouchHistory = [];
+
+  const url = URL.createObjectURL(file);
+
+  img.onload = () => {
+    const maxSide = 1600;
+    const scale = Math.min(
+      1,
+      maxSide / Math.max(img.naturalWidth, img.naturalHeight)
+    );
+
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    img.style.display = 'none';
+    canvas.style.display = 'block';
+    canvas.style.touchAction = 'none';
+    canvas.style.cursor = 'crosshair';
+
+    canvas.onpointerdown = startRetouch;
+    window.onpointermove = moveRetouch;
+    window.onpointerup = stopRetouch;
+    window.onpointercancel = stopRetouch;
+
+    document.getElementById('retouchControls').style.display = 'block';
+    document.getElementById('retouchActions').style.display = 'flex';
+    document.getElementById('retouchStatus').textContent =
+      'Image loaded. Touch and move your finger over the image to smooth it.';
+
     URL.revokeObjectURL(url);
   };
-  img.src=url;
-}
-  let retouchDrawing=false;
-let retouchLastX=0;
-let retouchLastY=0;
-let retouchHistory=[];
 
-function getRetouchPosition(e){
-  const canvas=document.getElementById('retouchCanvas');
-  const rect=canvas.getBoundingClientRect();
-  return {
-    x:(e.clientX-rect.left)*(canvas.width/rect.width),
-    y:(e.clientY-rect.top)*(canvas.height/rect.height)
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    document.getElementById('retouchStatus').textContent =
+      'Could not load this image. Please try another image.';
   };
+
+  img.src = url;
 }
 
-function saveRetouchHistory(){
-  const canvas=document.getElementById('retouchCanvas');
-  retouchHistory.push(canvas.toDataURL('image/png'));
-  if(retouchHistory.length>10)retouchHistory.shift();
-}
+function getRetouchPosition(e) {
+  const canvas = document.getElementById('retouchCanvas');
+  const rect = canvas.getBoundingClientRect();
 
-function startRetouch(e){
-  const canvas=document.getElementById('retouchCanvas');
-  if(!canvas.width)return;
-  saveRetouchHistory();
-  retouchDrawing=true;
-  document.getElementById('retouchStatus').textContent='Brush touch detected.';
-  canvas.setPointerCapture(e.pointerId);
-  const p=getRetouchPosition(e);
-  retouchLastX=p.x;
-  retouchLastY=p.y;
-}
-
-
-function moveRetouch(e){
-  if(!retouchDrawing)return;
-  document.getElementById('retouchStatus').textContent='Brush moving...';
-
-  const canvas=document.getElementById('retouchCanvas');
-  const ctx=canvas.getContext('2d');
-  const p=getRetouchPosition(e);
-
-  const size=Number(document.getElementById('retouchBrushSize').value);
-  const strength=Number(document.getElementById('retouchStrength').value)/10;
-  const radius=Math.max(2,size/2);
-  const blurAmount=Math.max(1,size/10);
-
-  const dx=p.x-retouchLastX;
-  const dy=p.y-retouchLastY;
-  const distance=Math.sqrt(dx*dx+dy*dy);
-  const steps=Math.max(1,Math.ceil(distance/Math.max(3,radius/3)));
-
-  for(let step=1;step<=steps;step++){
-    const x=retouchLastX+dx*step/steps;
-    const y=retouchLastY+dy*step/steps;
-
-    const pad=Math.ceil(blurAmount*3);
-    const left=Math.max(0,Math.floor(x-radius-pad));
-    const top=Math.max(0,Math.floor(y-radius-pad));
-    const right=Math.min(canvas.width,Math.ceil(x+radius+pad));
-    const bottom=Math.min(canvas.height,Math.ceil(y+radius+pad));
-
-    const w=right-left;
-    const h=bottom-top;
-    if(!w||!h)continue;
-
-    const original=ctx.getImageData(left,top,w,h);
-
-    const temp=document.createElement('canvas');
-    temp.width=w;
-    temp.height=h;
-
-    const tctx=temp.getContext('2d');
-    tctx.filter='blur('+blurAmount+'px)';
-    tctx.drawImage(canvas,left,top,w,h,0,0,w,h);
-    tctx.filter='none';
-
-    const smooth=tctx.getImageData(0,0,w,h);
-    const result=ctx.createImageData(w,h);
-
-    for(let i=0;i<original.data.length;i+=4){
-      const px=left+(i/4)%w;
-      const py=top+Math.floor((i/4)/w);
-      const d=Math.sqrt((px-x)*(px-x)+(py-y)*(py-y));
-      const fade=Math.max(0,1-d/radius)*strength;
-
-      for(let c=0;c<3;c++){
-        result.data[i+c]=original.data[i+c]*(1-fade)+smooth.data[i+c]*fade;
-      }
-      result.data[i+3]=original.data[i+3];
-    }
-
-    ctx.putImageData(result,left,top);
+  if (!rect.width || !rect.height) {
+    return { x: 0, y: 0 };
   }
 
-  retouchLastX=p.x;
-  retouchLastY=p.y;
+  return {
+    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+    y: (e.clientY - rect.top) * (canvas.height / rect.height)
+  };
 }
 
-function stopRetouch(){
-  retouchDrawing=false;
+function saveRetouchHistory() {
+  const canvas = document.getElementById('retouchCanvas');
+
+  retouchHistory.push(canvas.toDataURL('image/png'));
+
+  if (retouchHistory.length > 10) {
+    retouchHistory.shift();
+  }
 }
-  function undoRetouch(){
-  if(!retouchHistory.length)return;
-  const canvas=document.getElementById('retouchCanvas');
-  const ctx=canvas.getContext('2d');
-  const img=new Image();
-  img.onload=()=>{
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(img,0,0);
+
+function startRetouch(e) {
+  const canvas = document.getElementById('retouchCanvas');
+
+  if (!canvas.width || e.button > 0) return;
+
+  e.preventDefault();
+
+  saveRetouchHistory();
+
+  retouchDrawing = true;
+  retouchPointerId = e.pointerId;
+
+  const p = getRetouchPosition(e);
+
+  retouchLastX = p.x;
+  retouchLastY = p.y;
+
+  applyRetouchAt(p.x, p.y);
+
+  document.getElementById('retouchStatus').textContent =
+    'Brush active. Move your finger to continue retouching.';
+}
+
+function applyRetouchAt(x, y) {
+  const canvas = document.getElementById('retouchCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const size = Number(
+    document.getElementById('retouchBrushSize').value
+  );
+
+  const strength = Number(
+    document.getElementById('retouchStrength').value
+  ) / 10;
+
+  const radius = Math.max(2, size / 2);
+  const blurAmount = Math.max(1, size / 10);
+  const pad = Math.ceil(blurAmount * 3);
+
+  const left = Math.max(0, Math.floor(x - radius - pad));
+  const top = Math.max(0, Math.floor(y - radius - pad));
+  const right = Math.min(
+    canvas.width,
+    Math.ceil(x + radius + pad)
+  );
+  const bottom = Math.min(
+    canvas.height,
+    Math.ceil(y + radius + pad)
+  );
+
+  const w = right - left;
+  const h = bottom - top;
+
+  if (w <= 0 || h <= 0) return;
+
+  const original = ctx.getImageData(left, top, w, h);
+
+  const temp = document.createElement('canvas');
+  temp.width = w;
+  temp.height = h;
+
+  const tctx = temp.getContext('2d');
+
+  tctx.filter = 'blur(' + blurAmount + 'px)';
+  tctx.drawImage(canvas, left, top, w, h, 0, 0, w, h);
+  tctx.filter = 'none';
+
+  const smooth = tctx.getImageData(0, 0, w, h);
+  const result = ctx.createImageData(w, h);
+
+  for (let i = 0; i < original.data.length; i += 4) {
+    const px = left + (i / 4) % w;
+    const py = top + Math.floor((i / 4) / w);
+
+    const dx = px - x;
+    const dy = py - y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    const fade = Math.max(0, 1 - distance / radius) * strength;
+
+    for (let c = 0; c < 3; c++) {
+      result.data[i + c] =
+        original.data[i + c] * (1 - fade) +
+        smooth.data[i + c] * fade;
+    }
+
+    result.data[i + 3] = original.data[i + 3];
+  }
+
+  ctx.putImageData(result, left, top);
+}
+
+function moveRetouch(e) {
+  if (!retouchDrawing || e.pointerId !== retouchPointerId) return;
+
+  e.preventDefault();
+
+  const p = getRetouchPosition(e);
+
+  const dx = p.x - retouchLastX;
+  const dy = p.y - retouchLastY;
+  const distance = Math.sqrt(dx * dx + dy * dy);
+
+  const brushSize = Number(
+    document.getElementById('retouchBrushSize').value
+  );
+
+  const spacing = Math.max(2, brushSize / 4);
+  const steps = Math.max(1, Math.ceil(distance / spacing));
+
+  for (let step = 1; step <= steps; step++) {
+    const x = retouchLastX + dx * step / steps;
+    const y = retouchLastY + dy * step / steps;
+
+    applyRetouchAt(x, y);
+  }
+
+  retouchLastX = p.x;
+  retouchLastY = p.y;
+}
+
+function stopRetouch(e) {
+  if (
+    e &&
+    retouchPointerId !== null &&
+    e.pointerId !== retouchPointerId
+  ) {
+    return;
+  }
+
+  retouchDrawing = false;
+  retouchPointerId = null;
+}
+
+function undoRetouch() {
+  if (!retouchHistory.length) return;
+
+  retouchDrawing = false;
+  retouchPointerId = null;
+
+  const canvas = document.getElementById('retouchCanvas');
+  const ctx = canvas.getContext('2d');
+  const img = new Image();
+
+  img.onload = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+    document.getElementById('retouchStatus').textContent =
+      'Last brush stroke undone.';
   };
-  img.src=retouchHistory.pop();
+
+  img.src = retouchHistory.pop();
 }
-  function resetRetouch(){
-  const img=document.getElementById('retouchPreview');
-  const canvas=document.getElementById('retouchCanvas');
-  if(!img.complete||!img.naturalWidth)return;
-  const ctx=canvas.getContext('2d');
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.drawImage(img,0,0,canvas.width,canvas.height);
-  retouchHistory=[];
-  document.getElementById('retouchStatus').textContent='Image restored to original.';
+
+function resetRetouch() {
+  const img = document.getElementById('retouchPreview');
+  const canvas = document.getElementById('retouchCanvas');
+
+  if (!img.complete || !img.naturalWidth) return;
+
+  retouchDrawing = false;
+  retouchPointerId = null;
+
+  const ctx = canvas.getContext('2d');
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  retouchHistory = [];
+
+  document.getElementById('retouchStatus').textContent =
+    'Image restored to original.';
 }
-  function downloadRetouch(){
-  const canvas=document.getElementById('retouchCanvas');
-  if(!canvas.width)return;
-  const link=document.createElement('a');
-  link.download='retouched-image.png';
-  link.href=canvas.toDataURL('image/png');
+
+function downloadRetouch() {
+  const canvas = document.getElementById('retouchCanvas');
+
+  if (!canvas.width) return;
+
+  retouchDrawing = false;
+  retouchPointerId = null;
+
+  const link = document.createElement('a');
+
+  link.download = 'retouched-image.png';
+  link.href = canvas.toDataURL('image/png');
   link.click();
-  document.getElementById('retouchStatus').textContent='Retouched image downloaded.';
+
+  document.getElementById('retouchStatus').textContent =
+    'Retouched image downloaded.';
 }
+
 function showUploadPreview(input,id){const file=input.files?.[0];if(!file)return;const img=document.getElementById(id);if(img.dataset.objectUrl)URL.revokeObjectURL(img.dataset.objectUrl);img.dataset.objectUrl=URL.createObjectURL(file);img.src=img.dataset.objectUrl;img.style.display='block'}
 function clearEditInputs(){document.getElementById('editSource').value='';document.getElementById('editReference').value='';document.getElementById('editPrompt').value='';['editSourcePreview','editReferencePreview'].forEach(id=>{const im=document.getElementById(id);if(im.dataset.objectUrl)URL.revokeObjectURL(im.dataset.objectUrl);delete im.dataset.objectUrl;im.removeAttribute('src');im.style.display='none'});document.getElementById('editStatus').textContent='Cleared';document.getElementById('editResultBox').innerHTML='<span class="small">Edited image will appear here</span>'}
 async function runImageEdit(){const key=getKey(),source=document.getElementById('editSource').files[0],reference=document.getElementById('editReference').files[0],prompt=document.getElementById('editPrompt').value.trim(),model=document.getElementById('editModel').value;if(!key){alert('Add Venice API key in Settings');showTab('settings');return}if(!source){alert('Upload a source image first');return}if(!prompt){alert('Enter edit instructions or tap a preset');return}if(source.size>24*1024*1024||(reference&&reference.size>24*1024*1024)){alert('Each image must be under 24 MB');return}const btn=document.getElementById('editBtn');btn.disabled=true;document.getElementById('editStatus').textContent='⏳ Sending image to Venice edit model…';document.getElementById('editResultBox').innerHTML='<span class="small">Processing…</span>';try{let endpoint,form=new FormData();form.append('prompt',prompt);form.append('safe_mode','false');if(reference){endpoint=VENICE_BASE+'/image/multi-edit';form.append('modelId',model);form.append('images',source,source.name);form.append('images',reference,reference.name)}else{endpoint=VENICE_BASE+'/image/edit';form.append('model',model);form.append('image',source,source.name)}const res=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+key},body:form});if(!res.ok)throw new Error('HTTP '+res.status+': '+(await res.text()).slice(0,500));const blob=await res.blob();if(!blob.type.startsWith('image/'))throw new Error('Unexpected response type: '+blob.type);const url=URL.createObjectURL(blob),dataUrl=await blobToDataURL(blob);document.getElementById('editResultBox').innerHTML=`<img src="${url}" alt="Edited result"><div class="flex result-actions"><a class="btn btn-primary" href="${url}" download="venice-edit-${Date.now()}.png">💾 Download Edited Image</a><button class="btn btn-ghost" onclick="copyEditPrompt()">Copy Prompt</button></div>`;document.getElementById('editStatus').textContent='✅ Edit completed. Download to save it.';try{gallery.unshift({url:dataUrl,time:Date.now(),edited:true});saveGallery();loadGallery()}catch(e){document.getElementById('editStatus').textContent+=' (Gallery save skipped: '+e.message+')'}}catch(e){document.getElementById('editStatus').textContent='❌ '+e.message;document.getElementById('editResultBox').innerHTML='<span class="small" style="color:#ff6b6b">Edit failed. See status above.</span>'}finally{btn.disabled=false}}
