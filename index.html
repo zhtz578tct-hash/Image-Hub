@@ -2910,57 +2910,9 @@ const clothingResults = results.filter(item =>
   clothingLabels.has(String(item.label).toLowerCase())
 );
 
-const canvas = document.getElementById("smartMaskCanvas");
-const ctx = canvas.getContext("2d");
-
-canvas.width = image.naturalWidth;
-canvas.height = image.naturalHeight;
-
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-const overlay = ctx.createImageData(
-  canvas.width,
-  canvas.height
-);
-
-for (const segment of clothingResults) {
-  const mask = segment.mask;
-  const maskData = mask.data;
-  console.log("Smart Mask dimensions:", {
-  image: [canvas.width, canvas.height],
-  mask: [mask.width, mask.height],
-  channels: mask.channels,
-  dataLength: mask.data.length
-});
-  const channels = mask.channels || 1;
-
-  for (let y = 0; y < canvas.height; y++) {
-    const my = Math.floor(y * mask.height / canvas.height);
-
-    for (let x = 0; x < canvas.width; x++) {
-      const mx = Math.floor(x * mask.width / canvas.width);
-
-      const maskIndex = (my * mask.width + mx) * channels;
-
-      if (maskData[maskIndex] > 127) {
-        const index = (y * canvas.width + x) * 4;
-
-        overlay.data[index] = 255;
-        overlay.data[index + 1] = 59;
-        overlay.data[index + 2] = 92;
-        overlay.data[index + 3] = 115;
-      }
-    }
-  }
-}
-
-const overlayCanvas = document.createElement("canvas");
-overlayCanvas.width = canvas.width;
-overlayCanvas.height = canvas.height;
-overlayCanvas.getContext("2d").putImageData(overlay, 0, 0);
-ctx.drawImage(overlayCanvas, 0, 0);
-canvas.style.display = "block";
+smartMaskSegments = clothingResults;
+renderSmartMaskRegionOptions();
+drawSmartMaskSelection();
 
 status.textContent =
   "Detected categories: " + labels.join(", ") +
