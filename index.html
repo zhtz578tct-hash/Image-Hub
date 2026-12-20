@@ -1097,6 +1097,7 @@ function startRetouch(e){
   retouchLastY=p.y;
 }
 
+
 function moveRetouch(e){
   if(!retouchDrawing)return;
 
@@ -1107,26 +1108,39 @@ function moveRetouch(e){
   const size=Number(document.getElementById('retouchBrushSize').value);
   const strength=Number(document.getElementById('retouchStrength').value)/10;
   const radius=Math.max(2,size/2);
+  const blurAmount=Math.max(1,size/10);
 
   const dx=p.x-retouchLastX;
   const dy=p.y-retouchLastY;
   const distance=Math.sqrt(dx*dx+dy*dy);
-  const steps=Math.max(1,Math.ceil(distance/Math.max(4,radius/3)));
+  const steps=Math.max(1,Math.ceil(distance/Math.max(3,radius/3)));
 
   for(let step=1;step<=steps;step++){
     const x=retouchLastX+dx*step/steps;
     const y=retouchLastY+dy*step/steps;
 
-    const left=Math.max(0,Math.floor(x-radius));
-    const top=Math.max(0,Math.floor(y-radius));
-    const right=Math.min(canvas.width,Math.ceil(x+radius));
-    const bottom=Math.min(canvas.height,Math.ceil(y+radius));
+    const pad=Math.ceil(blurAmount*3);
+    const left=Math.max(0,Math.floor(x-radius-pad));
+    const top=Math.max(0,Math.floor(y-radius-pad));
+    const right=Math.min(canvas.width,Math.ceil(x+radius+pad));
+    const bottom=Math.min(canvas.height,Math.ceil(y+radius+pad));
 
     const w=right-left;
     const h=bottom-top;
     if(!w||!h)continue;
 
     const original=ctx.getImageData(left,top,w,h);
+
+    const temp=document.createElement('canvas');
+    temp.width=w;
+    temp.height=h;
+
+    const tctx=temp.getContext('2d');
+    tctx.filter='blur('+blurAmount+'px)';
+    tctx.drawImage(canvas,left,top,w,h,0,0,w,h);
+    tctx.filter='none';
+
+    const smooth=tctx.getImageData(0,0,w,h);
     const result=ctx.createImageData(w,h);
 
     for(let i=0;i<original.data.length;i+=4){
@@ -1136,7 +1150,7 @@ function moveRetouch(e){
       const fade=Math.max(0,1-d/radius)*strength;
 
       for(let c=0;c<3;c++){
-        result.data[i+c]=original.data[i+c]*(1-fade);
+        result.data[i+c]=original.data[i+c]*(1-fade)+smooth.data[i+c]*fade;
       }
       result.data[i+3]=original.data[i+3];
     }
