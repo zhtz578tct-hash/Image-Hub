@@ -1076,6 +1076,37 @@ canvas.onpointermove = moveRetouch;
 canvas.onpointerup = stopRetouch;
 canvas.onpointercancel = stopRetouch;
 
+canvas.ontouchstart = function(e) {
+  if (!e.touches.length) return;
+  const t = e.touches[0];
+  startRetouch({
+    pointerId: 1,
+    button: 0,
+    clientX: t.clientX,
+    clientY: t.clientY,
+    preventDefault: () => e.preventDefault()
+  });
+};
+
+document.ontouchmove = function(e) {
+  if (!retouchDrawing || !e.touches.length) return;
+  const t = e.touches[0];
+  moveRetouch({
+    pointerId: 1,
+    clientX: t.clientX,
+    clientY: t.clientY,
+    preventDefault: () => e.preventDefault()
+  });
+};
+
+document.ontouchend = function() {
+  stopRetouch({ pointerId: 1 });
+};
+
+document.ontouchcancel = function() {
+  stopRetouch({ pointerId: 1 });
+};
+
     document.getElementById('retouchControls').style.display = 'block';
     document.getElementById('retouchActions').style.display = 'flex';
     document.getElementById('retouchStatus').textContent =
