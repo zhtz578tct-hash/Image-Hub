@@ -2822,6 +2822,12 @@ const overlay = ctx.createImageData(
 for (const segment of clothingResults) {
   const mask = segment.mask;
   const maskData = mask.data;
+  console.log("Smart Mask dimensions:", {
+  image: [canvas.width, canvas.height],
+  mask: [mask.width, mask.height],
+  channels: mask.channels,
+  dataLength: mask.data.length
+});
   const channels = mask.channels || 1;
 
   for (let y = 0; y < canvas.height; y++) {
