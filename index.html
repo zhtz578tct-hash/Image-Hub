@@ -2844,7 +2844,11 @@ for (const segment of clothingResults) {
   }
 }
 
-ctx.putImageData(overlay, 0, 0);
+const overlayCanvas = document.createElement("canvas");
+overlayCanvas.width = canvas.width;
+overlayCanvas.height = canvas.height;
+overlayCanvas.getContext("2d").putImageData(overlay, 0, 0);
+ctx.drawImage(overlayCanvas, 0, 0);
 canvas.style.display = "block";
 
 status.textContent =
