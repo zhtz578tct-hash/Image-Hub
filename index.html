@@ -2998,7 +2998,7 @@ window.runSmartMaskEdit = async function() {
   try {
     const form = new FormData();
 
-    form.append("model", "qwen-image-3-edit");
+    form.append("model", "qwen-edit-uncensored");
     form.append("prompt", prompt);
     form.append("safe_mode", "false");
     form.append("image", source, source.name);
