@@ -563,3 +563,9 @@ function copyEditPrompt() {
     document.getElementById('editPrompt').value
   );
 }
+window.runImageEdit = runImageEdit;
+window.runHeadSwap = runHeadSwap;
+window.runDualHeadSwap = runDualHeadSwap;
+window.showUploadPreview = showUploadPreview;
+window.clearEditInputs = clearEditInputs;
+window.copyEditPrompt = copyEditPrompt;
