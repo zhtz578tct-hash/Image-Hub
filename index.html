@@ -346,89 +346,13 @@
      3. Head Swap Instructions
     </label>
     <textarea id="headSwapPrompt" placeholder="Describe how the source head should be transferred onto the target body. Preserve the source person's facial identity, hairstyle and natural skin tone." rows="4"></textarea>
-    <button class="btn btn-primary" id="headSwapBtn" onclick="alert('Image Edit: ' + typeof runImageEdit + ' | Head Swap: ' + typeof runHeadSwap); runHeadSwap()"">
+    <button class="btn btn-primary" id="headSwapBtn" onclick="runHeadSwap()">
      🔄 Generate Head Swap
     </button>
     <div class="small" id="headSwapStatus">
     </div>
-        <div class="edit-preview" id="headSwapResult">
+    <div class="edit-preview" id="headSwapResult">
     </div>
-   </div>
-
-   <div class="card">
-    <b>👫 Dual Head Swap</b>
-    <p class="small">
-     Replace both faces in a couple photograph
-     using two separate reference images.
-    </p>
-
-    <label class="small">
-     1. Male Source Image
-    </label>
-    <input
-     type="file"
-     accept="image/*"
-     id="dualMaleSource"
-     onchange="showUploadPreview(this,'dualMalePreview')"
-    />
-    <img
-     id="dualMalePreview"
-     style="display:none;max-width:100%;max-height:200px;object-fit:contain"
-    />
-
-    <label class="small">
-     2. Female Source Image
-    </label>
-    <input
-     type="file"
-     accept="image/*"
-     id="dualFemaleSource"
-     onchange="showUploadPreview(this,'dualFemalePreview')"
-    />
-    <img
-     id="dualFemalePreview"
-     style="display:none;max-width:100%;max-height:200px;object-fit:contain"
-    />
-
-    <label class="small">
-     3. Target Couple Photograph
-    </label>
-    <input
-     type="file"
-     accept="image/*"
-     id="dualTarget"
-     onchange="showUploadPreview(this,'dualTargetPreview')"
-    />
-    <img
-     id="dualTargetPreview"
-     style="display:none;max-width:100%;max-height:240px;object-fit:contain"
-    />
-
-    <label class="small">
-     4. Instructions
-    </label>
-    <textarea
-     id="dualHeadSwapPrompt"
-     rows="4"
-     placeholder="Describe which source identity belongs to each person in the target photograph."
-    ></textarea>
-        <button
-     class="btn btn-primary"
-     id="dualHeadSwapBtn"
-     onclick="runDualHeadSwap()"
-    >
-     👫 Generate Dual Head Swap
-    </button>
-
-    <div
-     class="small"
-     id="dualHeadSwapStatus"
-    ></div>
-
-    <div
-     class="edit-preview"
-     id="dualHeadSwapResult"
-    ></div>
    </div>
   </div>
   <div class="view" id="view-faceswap">
@@ -701,4 +625,3 @@
   </script>
  </body>
 </html>
-
