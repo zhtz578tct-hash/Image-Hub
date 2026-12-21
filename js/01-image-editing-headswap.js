@@ -376,7 +376,11 @@ async function runHeadSwap() {
       '✅ Head Swap completed.';
 
   } catch (error) {
-    status.textContent = '❌ ' + error.message;
+    const errorMessage =
+  error?.message || String(error) || 'Unknown error';
+
+status.textContent = '❌ ' + errorMessage;
+alert('Head Swap error: ' + errorMessage);
 
     resultBox.innerHTML =
       '<span class="small">' +
