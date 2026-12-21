@@ -1,228 +1,709 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0e"><title>Venice Image Hub</title>
-<link rel="stylesheet" href="./css/styles.css"></head><body>
-<div class="header"><b style="color:#ff3b5c">🔥 VENICE IMAGE HUB</b><div class="small">Studio + Qwen image editing</div></div>
-<div class="tabs" id="tabs"><div class="tab active" data-tab="studio">🎭 Studio</div><div class="tab" data-tab="prompt">💋 Prompt Lab</div><div class="tab" data-tab="headswap">🔄 Head Swap</div>
-<div class="tab" data-tab="story">🎬 Story Studio</div><div class="tab" data-tab="video">🎬 Image to Video</div><div class="tab" data-tab="settings">⚙️ Settings</div></div>
-<div id="view-studio" class="view active">
-<div class="card"><b>🎭 Characters - Save/Edit/Delete</b><br><span class="small">Seed Lock = use the saved seed and character description for consistency.</span>
-<div style="background:#1e1e2a;border:1px solid #444;border-radius:10px;padding:10px;margin-top:10px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><input id="charName" placeholder="Name like Neha"><input id="charSeed" placeholder="Seed e.g. 12345"><button class="btn btn-ghost" style="width:100%;font-size:11px" onclick="randomSeed()">🎲 Random Seed</button></div><div><input id="charFace" placeholder="Face / appearance description"><input id="charBody" placeholder="Body / clothing description"><button class="btn btn-primary" style="width:100%;font-size:11px" onclick="saveChar()">💾 Save Character</button></div></div><div class="flex"><button class="btn btn-ghost" onclick="cancelEdit()">Cancel Edit</button><button class="btn btn-ghost" style="background:#331a1a" onclick="clearChars()">Clear All Characters</button></div><div id="charStatus" class="small"></div></div><div id="charList"></div><div id="selectedInfo" class="small" style="margin-top:8px">No character selected - random character description</div></div>
-<div class="card"><b>🎨 Generate - Lustify SDXL</b><br><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><select id="imgModel"><option value="lustify-sdxl" selected>Lustify SDXL - Known working</option></select><select id="imgSize"><option value="768x1024" selected>Portrait 768x1024</option><option value="832x1216">Tall 832x1216</option><option value="1024x1024">Square</option></select></div><div><div style="display:flex;gap:6px;background:#1e1e2a;border:1px solid #444;border-radius:20px;padding:4px"><button id="btnSexy" class="btn" style="flex:1;padding:6px;background:#ff3b5c;color:#fff;border-radius:15px" onclick="setMode('sexy')">😍 Sexy Mode</button><button id="btnNude" class="btn" style="flex:1;padding:6px;background:transparent;color:#777;border-radius:15px" onclick="setMode('nude')">🔥 Nude Mode</button></div><select id="batchCount"><option value="1" selected>1 Image</option><option value="2">2 Images</option><option value="4">4 Images</option></select></div></div>
-<div class="flex"><span class="preset" onclick="addP('standing in doorway, red saree')">🚪 Doorway</span><span class="preset" onclick="addP('lying on bed, relaxed pose')">🛏️ Bed</span><span class="preset" onclick="addP('in a kitchen')">🍳 Kitchen</span><span class="preset" onclick="addP('mirror selfie')">🪞 Mirror</span><span class="preset" onclick="addP('wearing red saree')">👘 Saree</span><span class="preset" onclick="addP('wearing bikini')">👙 Bikini</span><span class="preset" onclick="addP('wearing black lingerie')">🖤 Lingerie</span><span class="preset" onclick="addP('bare skin, natural pose')">✨ Natural</span></div>
-<div class="small" style="margin-top:14px;color:#ff6b6b;font-weight:800">Pose & detail presets</div><div class="flex"><span class="preset" onclick="addP('dynamic pose, confident expression')">💃 Dynamic Pose</span><span class="preset" onclick="addP('bent over, arching back')">🍑 Bent Over</span><span class="preset" onclick="addP('kneeling pose')">🧎 Kneeling</span><span class="preset" onclick="addP('lying on back')">🛏️ Reclining</span><span class="preset" onclick="addP('close-up portrait, intimate framing')">🔍 Close-Up</span><span class="preset" onclick="addP('from behind, looking back over shoulder')">👀 Looking Back</span><span class="preset" onclick="addP('squatting pose')">🧍 Squatting</span><span class="preset" onclick="addP('hands on knees, bent forward')">🫦 Hands on Knees</span><span class="preset" onclick="addP('lying on side')">🦵 Side Pose</span><span class="preset" onclick="addP('standing, one leg lifted on chair')">🪑 One Leg Up</span><span class="preset" onclick="addP('realistic skin texture, detailed lighting')">✨ Realistic Detail</span></div>
-<textarea id="imgPrompt" placeholder="Tap presets or type your prompt..."></textarea><div id="preview" class="small" style="border:1px dashed #444;border-radius:8px;padding:8px;margin-top:6px;min-height:40px">Preview...</div><div class="flex"><button id="genBtn" class="btn btn-primary" style="flex:2" onclick="genImg()">🔥 Generate Image</button><button class="btn btn-ghost" onclick="clearP()">Clear Prompt</button></div><div id="imgStatus" class="small status" style="margin-top:6px"></div><div id="imgError" class="small status" style="color:#ff6b6b"></div><div id="imgSuccess" class="small status" style="color:#4aff8a"></div><div class="flex"><button class="btn btn-ghost" style="font-size:10px;background:#331a1a" onclick="clearGenerated()">🗑️ Clear Generated Results</button><button class="btn btn-ghost" style="font-size:10px" onclick="clearGallery()">🗑️ Clear Gallery</button><span id="imgCount" class="small"></span></div><div class="imgbox" id="imgBox" style="margin-top:10px"><span class="small">Generated images will appear here</span></div><div id="gallery" class="gallery" style="margin-top:10px"></div></div>
-<div class="card" id="editCard"><b>🖼️ Qwen Image Editing</b><div class="small">Upload a source image and optionally a reference image. Editing instructions can use the presets.</div><select id="editModel">
-  <option value="seedream-v5-pro-edit" selected>Seedream V5 Pro Edit</option>
-  <option value="qwen-image-3-pro-edit">Qwen Image 3 Pro Edit</option>
-  <option value="qwen-edit-uncensored">Qwen Edit Uncensored (Myra)</option>
-</select><div class="edit-preview"><label class="file-label">📷 Source Image (required)<input type="file" id="editSource" accept="image/*" onchange="showUploadPreview(this,'editSourcePreview')"></label><label class="file-label">🖼️ Reference Image (optional)<input type="file" id="editReference" accept="image/*" onchange="showUploadPreview(this,'editReferencePreview')"></label></div><div class="edit-preview"><div><img id="editSourcePreview" style="display:none"><div class="small">Source</div></div><div><img id="editReferencePreview" style="display:none"><div class="small">Reference</div></div></div><div class="flex"><span class="preset" onclick="addEditP('Change the pose while preserving identity and overall scene.')">🧍 Change Pose</span><span class="preset" onclick="addEditP('Change the outfit as described, preserving face and identity.')">👗 Change Outfit</span><span class="preset" onclick="addEditP('Replace the background with the described setting while preserving the subject.')">🌄 Change Background</span><span class="preset" onclick="addEditP('Adjust lighting to soft cinematic light and retain realistic texture.')">💡 Lighting</span><span class="preset" onclick="addEditP('Improve realism, fine details, and natural texture without changing identity.')">✨ Enhance Detail</span><span class="preset" onclick="addEditP('Change camera angle and framing while preserving identity.')">📷 Camera</span></div>
-<div class="small" style="margin-top:12px;color:#ff6b6b;font-weight:800">💑 Couple poses (best with source + reference images)</div>
-<div class="flex">
-<span class="preset" onclick="addEditP('Pose the two adult subjects standing close together in a warm, natural embrace, preserving both identities.')">🤗 Warm Embrace</span>
-<span class="preset" onclick="addEditP('Pose the adult couple holding hands and walking side by side, candid romantic moment, preserve both identities.')">🚶 Holding Hands</span>
-<span class="preset" onclick="addEditP('Pose the adult couple in a gentle side hug, relaxed smiles, preserve both identities.')">🫂 Side Hug</span>
-<span class="preset" onclick="addEditP('Pose the adult couple facing each other with foreheads gently touching, tender romantic moment, preserve both identities.')">💕 Forehead Touch</span>
-<span class="preset" onclick="addEditP('Pose the adult couple sitting close together on a sofa, comfortable and affectionate, preserve both identities.')">🛋️ Sitting Together</span>
-<span class="preset" onclick="addEditP('Pose the adult couple with one partner standing behind the other in a gentle embrace, preserve both identities.')">💞 Back Hug</span>
-<span class="preset" onclick="addEditP('Pose the adult couple dancing slowly together, elegant relaxed posture, preserve both identities.')">💃 Slow Dance</span>
-<span class="preset" onclick="addEditP('Pose the adult couple leaning close together for a romantic portrait, preserve both identities and facial details.')">📸 Couple Portrait</span>
-</div>
-<details class="card" open style="margin-top:10px;border:2px solid #ff3b5c"><summary style="cursor:pointer;font-weight:900;color:#ff3b5c;font-size:1.05em;padding:4px">💑 COUPLE POSITIONS — 10 PRESETS</summary>
-<div class="small" style="margin:8px 0">These presets add pose descriptions only to the Qwen edit prompt. Existing presets remain unchanged.</div>
-<div class="flex">
-<span class="preset" onclick="addEditP('Pose the adult couple in a cowgirl position, one partner positioned on top and facing the other, with natural posture and a clear composition.')">🐎 Cowgirl</span>
-<span class="preset" onclick="addEditP('Pose the adult couple in a reverse cowgirl position, one partner on top facing away from the other, with natural posture and a clear composition.')">🔄 Reverse Cowgirl</span>
-<span class="preset" onclick="addEditP('Pose the adult couple lying face-to-face in a missionary position, close together, with natural body positioning and realistic composition.')">🛏️ Missionary</span>
-<span class="preset" onclick="addEditP('Pose the adult couple in a rear-facing position, one partner behind the other, with natural posture and realistic body alignment.')">🐾 Doggy Style</span>
-<span class="preset" onclick="addEditP('Pose the adult couple lying on their sides facing each other, bodies close, relaxed posture, and natural interaction.')">↔️ Side-by-Side</span>
-<span class="preset" onclick="addEditP('Pose the adult couple lying on their sides one behind the other in a spooning position, comfortably aligned and relaxed.')">🥄 Spooning</span>
-<span class="preset" onclick="addEditP('Pose the adult couple reclining close together with their legs intertwined, relaxed positioning and natural composition.')">🦵 Legs Entwined</span>
-<span class="preset" onclick="addEditP('Pose one adult partner seated while the other sits on their lap facing them, bodies close in a natural seated embrace.')">🪑 Lap Position</span>
-<span class="preset" onclick="addEditP('Pose the adult couple standing face-to-face in a close embrace, bodies naturally positioned close together in a relaxed standing pose.')">🤗 Standing Embrace</span>
-<span class="preset" onclick="addEditP('Pose the adult couple standing in a bent-over position, one partner behind the other, with natural posture and realistic body alignment.')">↘️ Bent-Over Pose</span>
-</div>
-</details>
-<textarea id="editPrompt" placeholder="Describe edits here. Studio presets can also be added here."></textarea><div class="flex"><button class="btn btn-primary" id="editBtn" style="flex:2" onclick="runImageEdit()">✨ Edit Image</button><button class="btn btn-ghost" onclick="clearEditInputs()">Clear</button></div><div id="editStatus" class="small status" style="margin-top:8px"></div><div class="imgbox" id="editResultBox" style="margin-top:10px"><span class="small">Edited image will appear here</span></div></div></div>
-<div id="view-prompt" class="view"><div class="card"><b>💋 Prompt Lab - Venice Chat</b><br><span class="small">Generate three distinct image prompts. Review and copy any result.</span><br><br><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><input id="labChar" placeholder="Character description (optional)"><input id="labStyle" placeholder="Style e.g. cinematic, photorealistic"></div><div><button class="btn btn-primary" style="width:100%" onclick="genPrompts()">✨ Generate 3 Prompts</button></div></div><textarea id="labExtra" placeholder="Optional scene, mood, or details"></textarea></div><div id="labStatus" class="small status"></div><div id="labResults"></div></div>
-  
-  
-  <div id="view-headswap" class="view">
-  <div class="card">
-    <b>🔄 Head Swap Studio</b>
-    <p class="small">Transfer a complete head, including face and hair, onto a target photograph.</p>
-
-    <label class="small">1. Source Head Image</label>
-    <input type="file" id="headSwapSource" accept="image/*" onchange="showUploadPreview(this,'headSwapSourcePreview')">
-    <img id="headSwapSourcePreview" style="display:none;max-width:100%;max-height:240px;object-fit:contain;border-radius:8px">
-
-    <label class="small">2. Target Body Image</label>
-    <input type="file" id="headSwapTarget" accept="image/*" onchange="showUploadPreview(this,'headSwapTargetPreview')">
-    <img id="headSwapTargetPreview" style="display:none;max-width:100%;max-height:240px;object-fit:contain;border-radius:8px">
-    <label class="small">3. Head Swap Instructions</label>
-<textarea id="headSwapPrompt" rows="4" placeholder="Describe how the source head should be transferred onto the target body. Preserve the source person's facial identity, hairstyle and natural skin tone."></textarea>
-    <button class="btn btn-primary" id="headSwapBtn" onclick="runHeadSwap()">🔄 Generate Head Swap</button>
-<div id="headSwapStatus" class="small"></div>
-<div id="headSwapResult" class="edit-preview"></div>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
+  <meta content="#0a0a0e" name="theme-color"/>
+  <title>
+   Venice Image Hub
+  </title>
+  <link href="./css/styles.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <div class="header">
+   <b style="color:#ff3b5c">
+    🔥 VENICE IMAGE HUB
+   </b>
+   <div class="small">
+    Studio + Qwen image editing
+   </div>
   </div>
-</div>
-<div id="view-faceswap" class="view"><div class="card"><b>🔄 Face Swap / Hugging Face</b><div class="small">Open external face-swap tools.</div><div class="flex"><button class="btn btn-hf" onclick="openHF('face')">🤗 Face Swap</button><button class="btn btn-ghost" onclick="openHF('roop')">FaceFusion</button><button class="btn btn-ghost" onclick="openHF('inswap')">InSwapper</button></div><div class="small" style="margin-top:10px">Use only images you have permission to edit and follow the selected service's rules.</div></div><div class="card"><b>📸 Face Swap Guide</b><div class="small">1. Upload your source photo in the external tool.<br>2. Upload a face reference you have permission to use.<br>3. Run the swap.<br>4. Download the result.</div></div></div>
-
-<div id="view-video" class="view">
-  <div class="card">
-    <b>🎬 AI Video Generation</b>
+  <div class="tabs" id="tabs">
+   <div class="tab active" data-tab="studio">
+    🎭 Studio
+   </div>
+   <div class="tab" data-tab="prompt">
+    💋 Prompt Lab
+   </div>
+   <div class="tab" data-tab="headswap">
+    🔄 Head Swap
+   </div>
+   <div class="tab" data-tab="story">
+    🎬 Story Studio
+   </div>
+   <div class="tab" data-tab="video">
+    🎬 Image to Video
+   </div>
+   <div class="tab" data-tab="settings">
+    ⚙️ Settings
+   </div>
+  </div>
+  <div class="view active" id="view-studio">
+   <div class="card">
+    <b>
+     🎭 Characters - Save/Edit/Delete
+    </b>
+    <br/>
+    <span class="small">
+     Seed Lock = use the saved seed and character description for consistency.
+    </span>
+    <div style="background:#1e1e2a;border:1px solid #444;border-radius:10px;padding:10px;margin-top:10px">
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div>
+       <input id="charName" placeholder="Name like Neha"/>
+       <input id="charSeed" placeholder="Seed e.g. 12345"/>
+       <button class="btn btn-ghost" onclick="randomSeed()" style="width:100%;font-size:11px">
+        🎲 Random Seed
+       </button>
+      </div>
+      <div>
+       <input id="charFace" placeholder="Face / appearance description"/>
+       <input id="charBody" placeholder="Body / clothing description"/>
+       <button class="btn btn-primary" onclick="saveChar()" style="width:100%;font-size:11px">
+        💾 Save Character
+       </button>
+      </div>
+     </div>
+     <div class="flex">
+      <button class="btn btn-ghost" onclick="cancelEdit()">
+       Cancel Edit
+      </button>
+      <button class="btn btn-ghost" onclick="clearChars()" style="background:#331a1a">
+       Clear All Characters
+      </button>
+     </div>
+     <div class="small" id="charStatus">
+     </div>
+    </div>
+    <div id="charList">
+    </div>
+    <div class="small" id="selectedInfo" style="margin-top:8px">
+     No character selected - random character description
+    </div>
+   </div>
+   <div class="card">
+    <b>
+     🎨 Generate - Lustify SDXL
+    </b>
+    <br/>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+     <div>
+      <select id="imgModel">
+       <option selected="" value="lustify-sdxl">
+        Lustify SDXL - Known working
+       </option>
+      </select>
+      <select id="imgSize">
+       <option selected="" value="768x1024">
+        Portrait 768x1024
+       </option>
+       <option value="832x1216">
+        Tall 832x1216
+       </option>
+       <option value="1024x1024">
+        Square
+       </option>
+      </select>
+     </div>
+     <div>
+      <div style="display:flex;gap:6px;background:#1e1e2a;border:1px solid #444;border-radius:20px;padding:4px">
+       <button class="btn" id="btnSexy" onclick="setMode('sexy')" style="flex:1;padding:6px;background:#ff3b5c;color:#fff;border-radius:15px">
+        😍 Sexy Mode
+       </button>
+       <button class="btn" id="btnNude" onclick="setMode('nude')" style="flex:1;padding:6px;background:transparent;color:#777;border-radius:15px">
+        🔥 Nude Mode
+       </button>
+      </div>
+      <select id="batchCount">
+       <option selected="" value="1">
+        1 Image
+       </option>
+       <option value="2">
+        2 Images
+       </option>
+       <option value="4">
+        4 Images
+       </option>
+      </select>
+     </div>
+    </div>
+    <div class="flex">
+     <span class="preset" onclick="addP('standing in doorway, red saree')">
+      🚪 Doorway
+     </span>
+     <span class="preset" onclick="addP('lying on bed, relaxed pose')">
+      🛏️ Bed
+     </span>
+     <span class="preset" onclick="addP('in a kitchen')">
+      🍳 Kitchen
+     </span>
+     <span class="preset" onclick="addP('mirror selfie')">
+      🪞 Mirror
+     </span>
+     <span class="preset" onclick="addP('wearing red saree')">
+      👘 Saree
+     </span>
+     <span class="preset" onclick="addP('wearing bikini')">
+      👙 Bikini
+     </span>
+     <span class="preset" onclick="addP('wearing black lingerie')">
+      🖤 Lingerie
+     </span>
+     <span class="preset" onclick="addP('bare skin, natural pose')">
+      ✨ Natural
+     </span>
+    </div>
+    <div class="small" style="margin-top:14px;color:#ff6b6b;font-weight:800">
+     Pose &amp; detail presets
+    </div>
+    <div class="flex">
+     <span class="preset" onclick="addP('dynamic pose, confident expression')">
+      💃 Dynamic Pose
+     </span>
+     <span class="preset" onclick="addP('bent over, arching back')">
+      🍑 Bent Over
+     </span>
+     <span class="preset" onclick="addP('kneeling pose')">
+      🧎 Kneeling
+     </span>
+     <span class="preset" onclick="addP('lying on back')">
+      🛏️ Reclining
+     </span>
+     <span class="preset" onclick="addP('close-up portrait, intimate framing')">
+      🔍 Close-Up
+     </span>
+     <span class="preset" onclick="addP('from behind, looking back over shoulder')">
+      👀 Looking Back
+     </span>
+     <span class="preset" onclick="addP('squatting pose')">
+      🧍 Squatting
+     </span>
+     <span class="preset" onclick="addP('hands on knees, bent forward')">
+      🫦 Hands on Knees
+     </span>
+     <span class="preset" onclick="addP('lying on side')">
+      🦵 Side Pose
+     </span>
+     <span class="preset" onclick="addP('standing, one leg lifted on chair')">
+      🪑 One Leg Up
+     </span>
+     <span class="preset" onclick="addP('realistic skin texture, detailed lighting')">
+      ✨ Realistic Detail
+     </span>
+    </div>
+    <textarea id="imgPrompt" placeholder="Tap presets or type your prompt..."></textarea>
+    <div class="small" id="preview" style="border:1px dashed #444;border-radius:8px;padding:8px;margin-top:6px;min-height:40px">
+     Preview...
+    </div>
+    <div class="flex">
+     <button class="btn btn-primary" id="genBtn" onclick="genImg()" style="flex:2">
+      🔥 Generate Image
+     </button>
+     <button class="btn btn-ghost" onclick="clearP()">
+      Clear Prompt
+     </button>
+    </div>
+    <div class="small status" id="imgStatus" style="margin-top:6px">
+    </div>
+    <div class="small status" id="imgError" style="color:#ff6b6b">
+    </div>
+    <div class="small status" id="imgSuccess" style="color:#4aff8a">
+    </div>
+    <div class="flex">
+     <button class="btn btn-ghost" onclick="clearGenerated()" style="font-size:10px;background:#331a1a">
+      🗑️ Clear Generated Results
+     </button>
+     <button class="btn btn-ghost" onclick="clearGallery()" style="font-size:10px">
+      🗑️ Clear Gallery
+     </button>
+     <span class="small" id="imgCount">
+     </span>
+    </div>
+    <div class="imgbox" id="imgBox" style="margin-top:10px">
+     <span class="small">
+      Generated images will appear here
+     </span>
+    </div>
+    <div class="gallery" id="gallery" style="margin-top:10px">
+    </div>
+   </div>
+   <div class="card" id="editCard">
+    <b>
+     🖼️ Qwen Image Editing
+    </b>
     <div class="small">
-      Create animated videos from stories or existing images using Venice AI.
+     Upload a source image and optionally a reference image. Editing instructions can use the presets.
+    </div>
+    <select id="editModel">
+     <option selected="" value="seedream-v5-pro-edit">
+      Seedream V5 Pro Edit
+     </option>
+     <option value="qwen-image-3-pro-edit">
+      Qwen Image 3 Pro Edit
+     </option>
+     <option value="qwen-edit-uncensored">
+      Qwen Edit Uncensored (Myra)
+     </option>
+    </select>
+    <div class="edit-preview">
+     <label class="file-label">
+      📷 Source Image (required)
+      <input accept="image/*" id="editSource" onchange="showUploadPreview(this,'editSourcePreview')" type="file"/>
+     </label>
+     <label class="file-label">
+      🖼️ Reference Image (optional)
+      <input accept="image/*" id="editReference" onchange="showUploadPreview(this,'editReferencePreview')" type="file"/>
+     </label>
+    </div>
+    <div class="edit-preview">
+     <div>
+      <img id="editSourcePreview" style="display:none"/>
+      <div class="small">
+       Source
+      </div>
+     </div>
+     <div>
+      <img id="editReferencePreview" style="display:none"/>
+      <div class="small">
+       Reference
+      </div>
+     </div>
+    </div>
+    <div class="flex">
+     <span class="preset" onclick="addEditP('Change the pose while preserving identity and overall scene.')">
+      🧍 Change Pose
+     </span>
+     <span class="preset" onclick="addEditP('Change the outfit as described, preserving face and identity.')">
+      👗 Change Outfit
+     </span>
+     <span class="preset" onclick="addEditP('Replace the background with the described setting while preserving the subject.')">
+      🌄 Change Background
+     </span>
+     <span class="preset" onclick="addEditP('Adjust lighting to soft cinematic light and retain realistic texture.')">
+      💡 Lighting
+     </span>
+     <span class="preset" onclick="addEditP('Improve realism, fine details, and natural texture without changing identity.')">
+      ✨ Enhance Detail
+     </span>
+     <span class="preset" onclick="addEditP('Change camera angle and framing while preserving identity.')">
+      📷 Camera
+     </span>
+    </div>
+    <div class="small" style="margin-top:12px;color:#ff6b6b;font-weight:800">
+     💑 Couple poses (best with source + reference images)
+    </div>
+    <div class="flex">
+     <span class="preset" onclick="addEditP('Pose the two adult subjects standing close together in a warm, natural embrace, preserving both identities.')">
+      🤗 Warm Embrace
+     </span>
+     <span class="preset" onclick="addEditP('Pose the adult couple holding hands and walking side by side, candid romantic moment, preserve both identities.')">
+      🚶 Holding Hands
+     </span>
+     <span class="preset" onclick="addEditP('Pose the adult couple in a gentle side hug, relaxed smiles, preserve both identities.')">
+      🫂 Side Hug
+     </span>
+     <span class="preset" onclick="addEditP('Pose the adult couple facing each other with foreheads gently touching, tender romantic moment, preserve both identities.')">
+      💕 Forehead Touch
+     </span>
+     <span class="preset" onclick="addEditP('Pose the adult couple sitting close together on a sofa, comfortable and affectionate, preserve both identities.')">
+      🛋️ Sitting Together
+     </span>
+     <span class="preset" onclick="addEditP('Pose the adult couple with one partner standing behind the other in a gentle embrace, preserve both identities.')">
+      💞 Back Hug
+     </span>
+     <span class="preset" onclick="addEditP('Pose the adult couple dancing slowly together, elegant relaxed posture, preserve both identities.')">
+      💃 Slow Dance
+     </span>
+     <span class="preset" onclick="addEditP('Pose the adult couple leaning close together for a romantic portrait, preserve both identities and facial details.')">
+      📸 Couple Portrait
+     </span>
+    </div>
+    <details class="card" open="" style="margin-top:10px;border:2px solid #ff3b5c">
+     <summary style="cursor:pointer;font-weight:900;color:#ff3b5c;font-size:1.05em;padding:4px">
+      💑 COUPLE POSITIONS — 10 PRESETS
+     </summary>
+     <div class="small" style="margin:8px 0">
+      These presets add pose descriptions only to the Qwen edit prompt. Existing presets remain unchanged.
+     </div>
+     <div class="flex">
+      <span class="preset" onclick="addEditP('Pose the adult couple in a cowgirl position, one partner positioned on top and facing the other, with natural posture and a clear composition.')">
+       🐎 Cowgirl
+      </span>
+      <span class="preset" onclick="addEditP('Pose the adult couple in a reverse cowgirl position, one partner on top facing away from the other, with natural posture and a clear composition.')">
+       🔄 Reverse Cowgirl
+      </span>
+      <span class="preset" onclick="addEditP('Pose the adult couple lying face-to-face in a missionary position, close together, with natural body positioning and realistic composition.')">
+       🛏️ Missionary
+      </span>
+      <span class="preset" onclick="addEditP('Pose the adult couple in a rear-facing position, one partner behind the other, with natural posture and realistic body alignment.')">
+       🐾 Doggy Style
+      </span>
+      <span class="preset" onclick="addEditP('Pose the adult couple lying on their sides facing each other, bodies close, relaxed posture, and natural interaction.')">
+       ↔️ Side-by-Side
+      </span>
+      <span class="preset" onclick="addEditP('Pose the adult couple lying on their sides one behind the other in a spooning position, comfortably aligned and relaxed.')">
+       🥄 Spooning
+      </span>
+      <span class="preset" onclick="addEditP('Pose the adult couple reclining close together with their legs intertwined, relaxed positioning and natural composition.')">
+       🦵 Legs Entwined
+      </span>
+      <span class="preset" onclick="addEditP('Pose one adult partner seated while the other sits on their lap facing them, bodies close in a natural seated embrace.')">
+       🪑 Lap Position
+      </span>
+      <span class="preset" onclick="addEditP('Pose the adult couple standing face-to-face in a close embrace, bodies naturally positioned close together in a relaxed standing pose.')">
+       🤗 Standing Embrace
+      </span>
+      <span class="preset" onclick="addEditP('Pose the adult couple standing in a bent-over position, one partner behind the other, with natural posture and realistic body alignment.')">
+       ↘️ Bent-Over Pose
+      </span>
+     </div>
+    </details>
+    <textarea id="editPrompt" placeholder="Describe edits here. Studio presets can also be added here."></textarea>
+    <div class="flex">
+     <button class="btn btn-primary" id="editBtn" onclick="runImageEdit()" style="flex:2">
+      ✨ Edit Image
+     </button>
+     <button class="btn btn-ghost" onclick="clearEditInputs()">
+      Clear
+     </button>
+    </div>
+    <div class="small status" id="editStatus" style="margin-top:8px">
+    </div>
+    <div class="imgbox" id="editResultBox" style="margin-top:10px">
+     <span class="small">
+      Edited image will appear here
+     </span>
+    </div>
+   </div>
+  </div>
+  <div class="view" id="view-prompt">
+   <div class="card">
+    <b>
+     💋 Prompt Lab - Venice Chat
+    </b>
+    <br/>
+    <span class="small">
+     Generate three distinct image prompts. Review and copy any result.
+    </span>
+    <br/>
+    <br/>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+     <div>
+      <input id="labChar" placeholder="Character description (optional)"/>
+      <input id="labStyle" placeholder="Style e.g. cinematic, photorealistic"/>
+     </div>
+     <div>
+      <button class="btn btn-primary" onclick="genPrompts()" style="width:100%">
+       ✨ Generate 3 Prompts
+      </button>
+     </div>
+    </div>
+    <textarea id="labExtra" placeholder="Optional scene, mood, or details"></textarea>
+   </div>
+   <div class="small status" id="labStatus">
+   </div>
+   <div id="labResults">
+   </div>
+  </div>
+  <div class="view" id="view-headswap">
+   <div class="card">
+    <b>
+     🔄 Head Swap Studio
+    </b>
+    <p class="small">
+     Transfer a complete head, including face and hair, onto a target photograph.
+    </p>
+    <label class="small">
+     1. Source Head Image
+    </label>
+    <input accept="image/*" id="headSwapSource" onchange="showUploadPreview(this,'headSwapSourcePreview')" type="file"/>
+    <img id="headSwapSourcePreview" style="display:none;max-width:100%;max-height:240px;object-fit:contain;border-radius:8px"/>
+    <label class="small">
+     2. Target Body Image
+    </label>
+    <input accept="image/*" id="headSwapTarget" onchange="showUploadPreview(this,'headSwapTargetPreview')" type="file"/>
+    <img id="headSwapTargetPreview" style="display:none;max-width:100%;max-height:240px;object-fit:contain;border-radius:8px"/>
+    <label class="small">
+     3. Head Swap Instructions
+    </label>
+    <textarea id="headSwapPrompt" placeholder="Describe how the source head should be transferred onto the target body. Preserve the source person's facial identity, hairstyle and natural skin tone." rows="4"></textarea>
+    <button class="btn btn-primary" id="headSwapBtn" onclick="runHeadSwap()">
+     🔄 Generate Head Swap
+    </button>
+    <div class="small" id="headSwapStatus">
+    </div>
+    <div class="edit-preview" id="headSwapResult">
+    </div>
+   </div>
+  </div>
+  <div class="view" id="view-faceswap">
+   <div class="card">
+    <b>
+     🔄 Face Swap / Hugging Face
+    </b>
+    <div class="small">
+     Open external face-swap tools.
+    </div>
+    <div class="flex">
+     <button class="btn btn-hf" onclick="openHF('face')">
+      🤗 Face Swap
+     </button>
+     <button class="btn btn-ghost" onclick="openHF('roop')">
+      FaceFusion
+     </button>
+     <button class="btn btn-ghost" onclick="openHF('inswap')">
+      InSwapper
+     </button>
+    </div>
+    <div class="small" style="margin-top:10px">
+     Use only images you have permission to edit and follow the selected service's rules.
+    </div>
+   </div>
+   <div class="card">
+    <b>
+     📸 Face Swap Guide
+    </b>
+    <div class="small">
+     1. Upload your source photo in the external tool.
+     <br/>
+     2. Upload a face reference you have permission to use.
+     <br/>
+     3. Run the swap.
+     <br/>
+     4. Download the result.
+    </div>
+   </div>
+  </div>
+  <div class="view" id="view-video">
+   <div class="card">
+    <b>
+     🎬 AI Video Generation
+    </b>
+    <div class="small">
+     Create animated videos from stories or existing images using Venice AI.
       Available models and their content rules are determined by Venice and your API key.
       Adult-content support is model-specific; Enhanced/uncensored labels are not a guarantee of acceptance.
     </div>
-
-    <label class="small">Generation Mode</label>
+    <label class="small">
+     Generation Mode
+    </label>
     <select id="videoMode">
-      <option value="image">🖼️ Image to Video</option>
-      <option value="text">✍️ Text to Video (Story)</option>
+     <option value="image">
+      🖼️ Image to Video
+     </option>
+     <option value="text">
+      ✍️ Text to Video (Story)
+     </option>
     </select>
-
     <div id="videoImageInputGroup">
-      <label class="file-label">
-        📷 Select Source Image
-        <input type="file" id="videoSource" accept="image/*">
-      </label>
-
-      <div class="imgbox" id="videoSourcePreview">
-        <span class="small">Your selected image will appear here</span>
-      </div>
+     <label class="file-label">
+      📷 Select Source Image
+      <input accept="image/*" id="videoSource" type="file"/>
+     </label>
+     <div class="imgbox" id="videoSourcePreview">
+      <span class="small">
+       Your selected image will appear here
+      </span>
+     </div>
     </div>
-
-    <label class="small">Video Model</label>
+    <label class="small">
+     Video Model
+    </label>
     <select id="videoModel">
-      <option value="">Loading available video models...</option>
+     <option value="">
+      Loading available video models...
+     </option>
     </select>
-
-    <label class="small" id="videoPromptLabel">Describe the movement</label>
-    <textarea id="videoPrompt"
-      placeholder="Describe the scene, characters, dialogue and movement..."></textarea>
-
-    <label class="small">Duration</label>
+    <label class="small" id="videoPromptLabel">
+     Describe the movement
+    </label>
+    <textarea id="videoPrompt" placeholder="Describe the scene, characters, dialogue and movement..."></textarea>
+    <label class="small">
+     Duration
+    </label>
     <select id="videoDuration">
-      <option value="5s">5 seconds</option>
-      <option value="10s">10 seconds</option>
+     <option value="5s">
+      5 seconds
+     </option>
+     <option value="10s">
+      10 seconds
+     </option>
     </select>
-
-    <label class="small">Resolution</label>
+    <label class="small">
+     Resolution
+    </label>
     <select id="videoResolution">
-      <option value="720p">720p</option>
-      <option value="1080p">1080p</option>
+     <option value="720p">
+      720p
+     </option>
+     <option value="1080p">
+      1080p
+     </option>
     </select>
-
     <div class="flex">
-      <button class="btn btn-ghost" id="videoQuoteBtn">
-        💰 Check Price
-      </button>
-      <button class="btn btn-primary" id="videoGenerateBtn" disabled>
-        🎬 Generate Video
-      </button>
+     <button class="btn btn-ghost" id="videoQuoteBtn">
+      💰 Check Price
+     </button>
+     <button class="btn btn-primary" disabled="" id="videoGenerateBtn">
+      🎬 Generate Video
+     </button>
     </div>
-
-    <div id="videoStatus" class="small status"></div>
-    <div id="videoResult" class="imgbox">
-      <span class="small">Your generated video will appear here</span>
+    <div class="small status" id="videoStatus">
     </div>
+    <div class="imgbox" id="videoResult">
+     <span class="small">
+      Your generated video will appear here
+     </span>
+    </div>
+   </div>
   </div>
-</div>
-<div id="view-story" class="view">
-  <div class="card">
-    <b>🎬 AI Story-to-Video Studio</b>
-    <p class="small">Turn your complete story or script into a sequence of video scenes.</p>
-
-    <label class="small">Story Title</label>
-    <input id="storyTitle" type="text" placeholder="Enter your story title">
-
-    <label class="small">Paste Your Complete Story / Script</label>
-    <textarea id="storyScript" rows="10" placeholder="Paste your complete story here..."></textarea>
-
-    <button id="analyzeStoryBtn">🧠 Analyze Story & Build Scenes</button>
-
-<button id="clearStoryBtn" class="btn btn-ghost" type="button">
-  🗑️ Clear Story & Scenes
-</button>
-    <button id="approveStoryBtn" class="btn btn-green" disabled>
-  ✅ Approve Story Plan
-</button>
-
-    <p id="storyStatus" class="small">Your story plan will appear here after analysis.</p>
-    <div id="storyPlan"></div>
-
-<div class="card" id="storyProductionPanel">
-  <h3>🎬 Story Production Queue</h3>
-  <p class="small">
-    Generate approved scenes one by one. Completed clips will be saved
+  <div class="view" id="view-story">
+   <div class="card">
+    <b>
+     🎬 AI Story-to-Video Studio
+    </b>
+    <p class="small">
+     Turn your complete story or script into a sequence of video scenes.
+    </p>
+    <label class="small">
+     Story Title
+    </label>
+    <input id="storyTitle" placeholder="Enter your story title" type="text"/>
+    <label class="small">
+     Paste Your Complete Story / Script
+    </label>
+    <textarea id="storyScript" placeholder="Paste your complete story here..." rows="10"></textarea>
+    <button id="analyzeStoryBtn">
+     🧠 Analyze Story &amp; Build Scenes
+    </button>
+    <button class="btn btn-ghost" id="clearStoryBtn" type="button">
+     🗑️ Clear Story &amp; Scenes
+    </button>
+    <button class="btn btn-green" disabled="" id="approveStoryBtn">
+     ✅ Approve Story Plan
+    </button>
+    <p class="small" id="storyStatus">
+     Your story plan will appear here after analysis.
+    </p>
+    <div id="storyPlan">
+    </div>
+    <div class="card" id="storyProductionPanel">
+     <h3>
+      🎬 Story Production Queue
+     </h3>
+     <p class="small">
+      Generate approved scenes one by one. Completed clips will be saved
     so production can resume after interruption.
-  </p>
-
-    <label class="small">Story Video Generation Model</label>
-<input
-  type="search"
-  id="storyVideoModelSearch"
-  placeholder="Search models (Minimax, Wan, Kling...)"
-  autocomplete="off"
-  style="width:100%; margin:8px 0;"
->
-<select id="storyVideoModel">
-  <option value="">Loading text-to-video models...</option>
-</select>
-
-<div id="storyCharacterReferences"
-     style="margin-top:16px; padding:12px; border:1px solid var(--border); border-radius:12px;">
-
-  <strong>Character References</strong>
-  <p class="small">
-    Character photos can be saved locally here. They are not currently attached to Story Studio video requests, so they do not yet enforce visual identity across scenes.
-  </p>
-
-  <div id="storyCharacterReferenceList"></div>
-
-  <button
-    id="addStoryCharacterReference"
-    class="btn btn-ghost"
-    type="button"
-    style="margin-top:10px;"
-  >
-    + Add Character
-  </button>
-
-  <p class="small">
-    Maximum 4 characters. Each character will have one frontal
+     </p>
+     <label class="small">
+      Story Video Generation Model
+     </label>
+     <input autocomplete="off" id="storyVideoModelSearch" placeholder="Search models (Minimax, Wan, Kling...)" style="width:100%; margin:8px 0;" type="search"/>
+     <select id="storyVideoModel">
+      <option value="">
+       Loading text-to-video models...
+      </option>
+     </select>
+     <div id="storyCharacterReferences" style="margin-top:16px; padding:12px; border:1px solid var(--border); border-radius:12px;">
+      <strong>
+       Character References
+      </strong>
+      <p class="small">
+       Character photos can be saved locally here. They are not currently attached to Story Studio video requests, so they do not yet enforce visual identity across scenes.
+      </p>
+      <div id="storyCharacterReferenceList">
+      </div>
+      <button class="btn btn-ghost" id="addStoryCharacterReference" style="margin-top:10px;" type="button">
+       + Add Character
+      </button>
+      <p class="small">
+       Maximum 4 characters. Each character will have one frontal
     reference photo and up to 3 additional angle photos.
-  </p>
-</div>
-  <p id="storyQueueStatus" class="small">
-    Approve a story plan before starting production.
-  </p>
-    <p id="storyProductionStatus" class="small status">
-    Story production is ready.
-  </p>
-
-  <div id="storyQueueList"></div>
-
-  <button id="startStoryProductionBtn" class="btn btn-green" disabled>
-    ▶️ Start Story Production
-  </button>
-
-  <button id="resumeStoryProductionBtn" class="btn" disabled>
-    🔄 Resume Production
-  </button>
-</div>
+      </p>
+     </div>
+     <p class="small" id="storyQueueStatus">
+      Approve a story plan before starting production.
+     </p>
+     <p class="small status" id="storyProductionStatus">
+      Story production is ready.
+     </p>
+     <div id="storyQueueList">
+     </div>
+     <button class="btn btn-green" disabled="" id="startStoryProductionBtn">
+      ▶️ Start Story Production
+     </button>
+     <button class="btn" disabled="" id="resumeStoryProductionBtn">
+      🔄 Resume Production
+     </button>
+    </div>
+   </div>
   </div>
-</div>
-<div id="view-settings" class="view"><div class="card"><b>⚙️ Venice Settings</b><div class="small">Your API key is stored locally in this browser. Avoid using this on shared devices.</div><input id="apiKey" type="password" placeholder="Venice API Key"><div class="flex"><button class="btn btn-primary" onclick="saveKey()">💾 Save API Key</button><button class="btn btn-ghost" onclick="toggleKey()">👁 Show/Hide</button><button class="btn btn-ghost" onclick="clearKey()">🗑️ Clear Key</button><button class="btn btn-ghost" onclick="testKey()">Check Key</button></div><div id="keyStatus" class="small status"></div></div><div class="card"><b>🧹 Local Data</b><div class="small">Image Hub stores settings, characters, and gallery data locally in your browser.</div><div class="flex"><button class="btn btn-ghost" onclick="clearAllData()">Clear All Local Data</button></div></div><div class="card"><b>ℹ️ About Image Hub</b><div class="small">Standalone Venice image generation and editing interface.<br>Text-to-image: Lustify SDXL.<br>Image editing: Qwen Image Edit models.<br>Prompt Lab: Venice chat API.</div></div></div>
-
-<script src="./js/00-core-story-and-studio.js"></script>
-<script src="./js/01-image-editing-headswap.js"></script>
-<script src="./js/02-image-generation-gallery-prompt.js"></script>
-<script src="./js/03-video-queue.js"></script>
-<script src="./js/04-story-studio-production.js"></script>
-<script src="./js/05-video-generation.js"></script>
-</body>
+  <div class="view" id="view-settings">
+   <div class="card">
+    <b>
+     ⚙️ Venice Settings
+    </b>
+    <div class="small">
+     Your API key is stored locally in this browser. Avoid using this on shared devices.
+    </div>
+    <input id="apiKey" placeholder="Venice API Key" type="password"/>
+    <div class="flex">
+     <button class="btn btn-primary" onclick="saveKey()">
+      💾 Save API Key
+     </button>
+     <button class="btn btn-ghost" onclick="toggleKey()">
+      👁 Show/Hide
+     </button>
+     <button class="btn btn-ghost" onclick="clearKey()">
+      🗑️ Clear Key
+     </button>
+     <button class="btn btn-ghost" onclick="testKey()">
+      Check Key
+     </button>
+    </div>
+    <div class="small status" id="keyStatus">
+    </div>
+   </div>
+   <div class="card">
+    <b>
+     🧹 Local Data
+    </b>
+    <div class="small">
+     Image Hub stores settings, characters, and gallery data locally in your browser.
+    </div>
+    <div class="flex">
+     <button class="btn btn-ghost" onclick="clearAllData()">
+      Clear All Local Data
+     </button>
+    </div>
+   </div>
+   <div class="card">
+    <b>
+     ℹ️ About Image Hub
+    </b>
+    <div class="small">
+     Standalone Venice image generation and editing interface.
+     <br/>
+     Text-to-image: Lustify SDXL.
+     <br/>
+     Image editing: Qwen Image Edit models.
+     <br/>
+     Prompt Lab: Venice chat API.
+    </div>
+   </div>
+  </div>
+  <script src="./js/00-core-story-and-studio.js">
+  </script>
+  <script src="./js/01-image-editing-headswap.js">
+  </script>
+  <script src="./js/02-image-generation-gallery-prompt.js">
+  </script>
+  <script src="./js/03-video-queue.js">
+  </script>
+  <script src="./js/04-story-studio-production.js">
+  </script>
+  <script src="./js/05-video-generation.js">
+  </script>
+ </body>
 </html>
+
