@@ -238,7 +238,8 @@ async function runImageEdit() {
     }
 
   } catch (error) {
-    status.textContent = '❌ ' + error.message;
+    status.textContent =
+  '❌ ' + (error?.message || String(error));
 
     resultBox.innerHTML =
       '<span class="small" style="color:#ff6b6b">' +
