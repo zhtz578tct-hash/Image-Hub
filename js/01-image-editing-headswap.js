@@ -339,13 +339,21 @@ async function runHeadSwap() {
       );
     }
 
-    const blob = await response.blob();
+    const contentType =
+  response.headers.get('content-type') || '';
 
-    if (!blob.type.startsWith('image/')) {
-      throw new Error(
-        'Unexpected response type: ' + blob.type
-      );
-    }
+if (!contentType.startsWith('image/')) {
+  const errorText = await response.text();
+
+  throw new Error(
+    'Venice response (' +
+    response.status +
+    '): ' +
+    errorText.slice(0, 500)
+  );
+}
+
+const blob = await response.blob();
 
     const url = URL.createObjectURL(blob);
 
