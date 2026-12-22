@@ -194,13 +194,30 @@ let headSwapGalleryData = null;
 let dualHeadSwapGalleryData = null;
 
 function saveHeadSwapToGallery(type){
-  alert('Save function reached: '+type);
-
   const data = type === 'dual'
     ? dualHeadSwapGalleryData
     : headSwapGalleryData;
 
-  alert('Image data available: '+!!data);
+  if(!data){
+    alert('No generated image available.');
+    return;
+  }
+
+  gallery.unshift({
+    url:data,
+    time:Date.now(),
+    edited:true,
+    headSwap:true,
+    dual:type === 'dual'
+  });
+
+  try{
+    saveGallery();
+    loadGallery();
+    alert('Image successfully saved to Gallery.');
+  }catch(error){
+    alert('Gallery save failed: '+error.message);
+  }
 }
 function clearHeadSwap(type){
   const isDual = type === 'dual';
