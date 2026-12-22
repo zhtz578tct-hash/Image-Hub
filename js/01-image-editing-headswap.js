@@ -194,6 +194,7 @@ let headSwapGalleryData = null;
 let dualHeadSwapGalleryData = null;
 
 function saveHeadSwapToGallery(type){
+    alert('Save button clicked: '+type);
   const data = type === 'dual'
     ? dualHeadSwapGalleryData
     : headSwapGalleryData;
