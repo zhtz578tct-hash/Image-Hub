@@ -167,14 +167,18 @@ const dataUrl = await blobToDataURL(blob);
 dualHeadSwapGalleryData = dataUrl;
 
     resultBox.innerHTML =
-      `<img src="${url}" alt="Dual Head Swap Result"
-       style="max-width:100%;max-height:600px;object-fit:contain;border-radius:10px">
-       <div class="flex">
-        <a class="btn btn-primary" href="${url}"
-         download="dual-head-swap-${Date.now()}.png">
-         💾 Download Dual Head Swap
-        </a>
-       </div>`;
+  `<img src="${url}" alt="Dual Head Swap Result"
+   style="max-width:100%;max-height:600px;object-fit:contain;border-radius:10px">
+   <div class="flex">
+     <a class="btn btn-primary" href="${url}"
+      download="dual-head-swap-${Date.now()}.png">
+      💾 Download Dual Head Swap
+     </a>
+     <button class="btn btn-ghost"
+      onclick="saveHeadSwapToGallery('dual')">
+      🖼️ Save to Gallery
+     </button>
+   </div>`;
 
     status.textContent = '✅ Dual Head Swap completed.';
 
