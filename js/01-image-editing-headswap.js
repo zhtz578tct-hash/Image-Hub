@@ -174,5 +174,31 @@ async function runDualHeadSwap(){
     btn.disabled = false;
   }
 }
+let headSwapGalleryData = null;
+let dualHeadSwapGalleryData = null;
+
+function saveHeadSwapToGallery(type){
+  const data = type === 'dual'
+    ? dualHeadSwapGalleryData
+    : headSwapGalleryData;
+
+  if(!data){
+    alert('No generated image available.');
+    return;
+  }
+
+  gallery.unshift({
+    url:data,
+    time:Date.now(),
+    edited:true,
+    headSwap:true,
+    dual:type === 'dual'
+  });
+
+  saveGallery();
+  loadGallery();
+
+  alert('Image saved to Gallery.');
+}
 function blobToDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
 function copyEditPrompt(){copyText(document.getElementById('editPrompt').value)}
