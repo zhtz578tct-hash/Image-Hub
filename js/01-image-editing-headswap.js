@@ -203,17 +203,18 @@ function saveHeadSwapToGallery(type){
     return;
   }
 
-  gallery.unshift({
-    url:data,
-    time:Date.now(),
-    edited:true,
-    headSwap:true,
-    dual:type === 'dual'
-  });
-
   try{
+    gallery.unshift({
+      url:data,
+      time:Date.now(),
+      edited:true,
+      headSwap:true,
+      dual:type === 'dual'
+    });
+
     saveGallery();
     loadGallery();
+
     alert('Image successfully saved to Gallery.');
   }catch(error){
     alert('Gallery save failed: '+error.message);
