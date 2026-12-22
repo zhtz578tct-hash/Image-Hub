@@ -163,6 +163,8 @@ async function runDualHeadSwap(){
     }
 
     const url = URL.createObjectURL(blob);
+const dataUrl = await blobToDataURL(blob);
+dualHeadSwapGalleryData = dataUrl;
 
     resultBox.innerHTML =
       `<img src="${url}" alt="Dual Head Swap Result"
