@@ -216,5 +216,55 @@ function saveHeadSwapToGallery(type){
 
   alert('Image saved to Gallery.');
 }
+function clearHeadSwap(type){
+  const isDual = type === 'dual';
+
+  const inputs = isDual
+    ? ['dualMaleSource','dualFemaleSource','dualTarget']
+    : ['headSwapSource','headSwapTarget'];
+
+  const previews = isDual
+    ? ['dualMalePreview','dualFemalePreview','dualTargetPreview']
+    : ['headSwapSourcePreview','headSwapTargetPreview'];
+
+  const promptId = isDual
+    ? 'dualHeadSwapPrompt'
+    : 'headSwapPrompt';
+
+  const statusId = isDual
+    ? 'dualHeadSwapStatus'
+    : 'headSwapStatus';
+
+  const resultId = isDual
+    ? 'dualHeadSwapResult'
+    : 'headSwapResult';
+
+  inputs.forEach(id => {
+    document.getElementById(id).value = '';
+  });
+
+  previews.forEach(id => {
+    const img = document.getElementById(id);
+
+    if(img.dataset.objectUrl){
+      URL.revokeObjectURL(img.dataset.objectUrl);
+    }
+
+    delete img.dataset.objectUrl;
+    img.removeAttribute('src');
+    img.style.display = 'none';
+  });
+
+  document.getElementById(promptId).value = '';
+  document.getElementById(statusId).textContent = '';
+
+  document.getElementById(resultId).innerHTML = '';
+
+  if(isDual){
+    dualHeadSwapGalleryData = null;
+  }else{
+    headSwapGalleryData = null;
+  }
+}
 function blobToDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
 function copyEditPrompt(){copyText(document.getElementById('editPrompt').value)}
