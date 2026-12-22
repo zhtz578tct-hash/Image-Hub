@@ -404,10 +404,16 @@
     <textarea id="dualHeadSwapPrompt" rows="4"
      placeholder="Describe which source identity should be transferred to each person."></textarea>
 
-    <button class="btn btn-primary" id="dualHeadSwapBtn"
-     onclick="runDualHeadSwap()">
-     👥 Generate Dual Head Swap
-    </button>
+    <div class="flex">
+     <button class="btn btn-primary" id="dualHeadSwapBtn"
+      onclick="runDualHeadSwap()">
+      👥 Generate Dual Head Swap
+     </button>
+     <button class="btn btn-ghost" type="button"
+      onclick="clearHeadSwap('dual')">
+      🗑️ Clear
+     </button>
+    </div>
 
     <div class="small" id="dualHeadSwapStatus"></div>
     <div class="edit-preview" id="dualHeadSwapResult"></div>
