@@ -60,12 +60,22 @@ async function runHeadSwap(){
     }
 
     const url = URL.createObjectURL(blob);
+const dataUrl = await blobToDataURL(blob);
+headSwapGalleryData = dataUrl;
 
     resultBox.innerHTML =
-      `<img src="${url}" alt="Head Swap Result" style="max-width:100%;max-height:600px;object-fit:contain;border-radius:10px">
-       <div class="flex">
-         <a class="btn btn-primary" href="${url}" download="head-swap-${Date.now()}.png">💾 Download Head Swap</a>
-       </div>`;
+  `<img src="${url}" alt="Head Swap Result"
+   style="max-width:100%;max-height:600px;object-fit:contain;border-radius:10px">
+   <div class="flex">
+     <a class="btn btn-primary" href="${url}"
+      download="head-swap-${Date.now()}.png">
+      💾 Download Head Swap
+     </a>
+     <button class="btn btn-ghost"
+      onclick="saveHeadSwapToGallery('single')">
+      🖼️ Save to Gallery
+     </button>
+   </div>`;
 
     status.textContent = '✅ Head Swap completed.';
 
