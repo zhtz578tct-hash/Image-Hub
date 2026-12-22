@@ -193,7 +193,7 @@ dualHeadSwapGalleryData = dataUrl;
 let headSwapGalleryData = null;
 let dualHeadSwapGalleryData = null;
 
-function saveHeadSwapToGallery(type){
+async function saveHeadSwapToPhotos(type){
   const data = type === 'dual'
     ? dualHeadSwapGalleryData
     : headSwapGalleryData;
@@ -204,20 +204,40 @@ function saveHeadSwapToGallery(type){
   }
 
   try{
-    gallery.unshift({
-      url:data,
-      time:Date.now(),
-      edited:true,
-      headSwap:true,
-      dual:type === 'dual'
-    });
+    const response = await fetch(data);
+    const blob = await response.blob();
 
-    saveGallery();
-    loadGallery();
+    const file = new File(
+      [blob],
+      'Head-Swap-'+Date.now()+'.png',
+      {type:'image/png'}
+    );
 
-    alert('Image successfully saved to Gallery.');
+    if(navigator.canShare &&
+       navigator.canShare({files:[file]})){
+
+      await navigator.share({
+        files:[file],
+        title:'Save Head Swap Image'
+      });
+
+    }else{
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = file.name;
+      link.click();
+
+      setTimeout(()=>{
+        URL.revokeObjectURL(url);
+      },2000);
+    }
+
   }catch(error){
-    alert('Gallery save failed: '+error.message);
+    if(error.name !== 'AbortError'){
+      alert('Could not export image: '+error.message);
+    }
   }
 }
 function clearHeadSwap(type){
