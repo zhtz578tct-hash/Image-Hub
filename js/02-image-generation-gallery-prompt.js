@@ -12,7 +12,24 @@ async function genImg(){const key=getKey(),prompt=document.getElementById('imgPr
     : null) ||
   data?.image ||
   null;if(!image)throw new Error('Venice response did not contain a recognizable image.');generatedUrls.push(image);gallery.unshift({url:image,time:Date.now(),edited:false,prompt:finalPrompt});saveGallery();document.getElementById('imgBox').innerHTML=generatedUrls.map((u,j)=>`<img src="${u}" alt="Generated image ${j+1}">`).join('');loadGallery()}document.getElementById('imgStatus').textContent='Generation finished.';document.getElementById('imgSuccess').textContent='Saved generated result(s) to gallery when storage permits.'}catch(e){document.getElementById('imgStatus').textContent='';document.getElementById('imgError').textContent='❌ '+e.message}finally{btn.disabled=false;updateStats()}}
-function saveGallery(){localStorage.setItem('venice_gallery',JSON.stringify(gallery.slice(0,30)))}
+function saveGallery(){
+  let keep = Math.min(gallery.length,30);
+
+  while(keep > 0){
+    try{
+      localStorage.setItem(
+        'venice_gallery',
+        JSON.stringify(gallery.slice(0,keep))
+      );
+      return;
+    }catch(error){
+      keep--;
+    }
+  }
+
+  localStorage.setItem('venice_gallery','[]');
+  throw new Error('Storage full. Please remove old gallery images.');
+}
 function loadGallery(){try{gallery=JSON.parse(localStorage.getItem('venice_gallery')||'[]')}catch(e){gallery=[]}const el=document.getElementById('gallery');if(!el)return;el.innerHTML='';gallery.forEach((g,i)=>{const d=document.createElement('div');d.className='gitem';d.innerHTML=`<img src="${g.url}" alt="Gallery image" onclick="openGalleryImage(${i})"><button class="del" onclick="deleteGalleryItem(${i})" title="Delete">×</button>`;el.appendChild(d)});updateStats()}
 function openGalleryImage(i){const g=gallery[i];if(!g)return;const w=window.open('','_blank');if(w){w.document.write(`<title>Image preview</title><body style="margin:0;background:#111;display:grid;place-items:center"><img style="max-width:100%;max-height:100vh;object-fit:contain" src="${g.url}"></body>`);w.document.close()}}
 function deleteGalleryItem(i){gallery.splice(i,1);saveGallery();loadGallery()}
