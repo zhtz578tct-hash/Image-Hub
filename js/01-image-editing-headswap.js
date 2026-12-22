@@ -72,7 +72,7 @@ headSwapGalleryData = dataUrl;
       💾 Download Head Swap
      </a>
      <button class="btn btn-ghost"
-      onclick="saveHeadSwapToGallery('single')">
+      onclick="saveHeadSwapToPhotos('single')"
       🖼️ Save to Gallery
      </button>
    </div>`;
@@ -175,7 +175,7 @@ dualHeadSwapGalleryData = dataUrl;
       💾 Download Dual Head Swap
      </a>
      <button class="btn btn-ghost"
-      onclick="saveHeadSwapToGallery('dual')">
+      onclick="saveHeadSwapToPhotos('dual')">
       🖼️ Save to Gallery
      </button>
    </div>`;
