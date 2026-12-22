@@ -76,5 +76,103 @@ async function runHeadSwap(){
     btn.disabled = false;
   }
 }
+async function runDualHeadSwap(){
+  const key = getKey();
+  const male = document.getElementById('dualMaleSource').files[0];
+  const female = document.getElementById('dualFemaleSource').files[0];
+  const target = document.getElementById('dualTarget').files[0];
+  const prompt = document.getElementById('dualHeadSwapPrompt').value.trim();
+
+  const btn = document.getElementById('dualHeadSwapBtn');
+  const status = document.getElementById('dualHeadSwapStatus');
+  const resultBox = document.getElementById('dualHeadSwapResult');
+
+  if(!key){
+    alert('Add Venice API key in Settings');
+    showTab('settings');
+    return;
+  }
+
+  if(!male || !female || !target){
+    alert('Upload both source images and the target couple image.');
+    return;
+  }
+
+  if(male.size > 24*1024*1024 ||
+     female.size > 24*1024*1024 ||
+     target.size > 24*1024*1024){
+    alert('Each image must be under 24 MB.');
+    return;
+  }
+
+  const instructions = prompt ||
+    'Use the target couple photograph as the base image. ' +
+    'Transfer the identity, face and hairstyle from the male source ' +
+    'image to the male person in the target. Transfer the identity, ' +
+    'face and hairstyle from the female source image to the female ' +
+    'person in the target. Preserve both identities and keep the ' +
+    'target bodies, clothing, poses and background unchanged. ' +
+    'Maintain natural proportions, lighting and realistic blending.';
+
+  const form = new FormData();
+  form.append('modelId','qwen-image-3-edit');
+  form.append('prompt',instructions);
+  form.append('safe_mode','false');
+
+  // Target first, followed by male and female references.
+  form.append('images',target,target.name);
+  form.append('images',male,male.name);
+  form.append('images',female,female.name);
+
+  btn.disabled = true;
+  status.textContent = '⏳ Sending three images to Venice...';
+  resultBox.innerHTML =
+    '<span class="small">Processing Dual Head Swap...</span>';
+
+  try{
+    const response = await fetch(
+      VENICE_BASE+'/image/multi-edit',
+      {
+        method:'POST',
+        headers:{Authorization:'Bearer '+key},
+        body:form
+      }
+    );
+
+    if(!response.ok){
+      throw new Error(
+        'HTTP '+response.status+': '+
+        (await response.text()).slice(0,500)
+      );
+    }
+
+    const blob = await response.blob();
+
+    if(!blob.type.startsWith('image/')){
+      throw new Error('Unexpected response type: '+blob.type);
+    }
+
+    const url = URL.createObjectURL(blob);
+
+    resultBox.innerHTML =
+      `<img src="${url}" alt="Dual Head Swap Result"
+       style="max-width:100%;max-height:600px;object-fit:contain;border-radius:10px">
+       <div class="flex">
+        <a class="btn btn-primary" href="${url}"
+         download="dual-head-swap-${Date.now()}.png">
+         💾 Download Dual Head Swap
+        </a>
+       </div>`;
+
+    status.textContent = '✅ Dual Head Swap completed.';
+
+  }catch(error){
+    status.textContent = '❌ '+error.message;
+    resultBox.innerHTML =
+      '<span class="small">Dual Head Swap failed. See the error above.</span>';
+  }finally{
+    btn.disabled = false;
+  }
+}
 function blobToDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
 function copyEditPrompt(){copyText(document.getElementById('editPrompt').value)}
