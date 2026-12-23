@@ -483,4 +483,23 @@ function clearHeadSwap(type) {
   }
 }
 function blobToDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
-function copyEditPrompt(){copyText(document.getElementById('editPrompt').value)}
+const UNIVERSAL_NEGATIVE_KEY = 'venice_universal_negative_prompt';
+
+function loadUniversalNegativePrompt() {
+  const field = document.getElementById('universalNegativePrompt');
+  if (!field) return;
+
+  const saved = localStorage.getItem(UNIVERSAL_NEGATIVE_KEY);
+
+  if (saved !== null) {
+    field.value = saved;
+  }
+
+  field.addEventListener('input', () => {
+    localStorage.setItem(UNIVERSAL_NEGATIVE_KEY, field.value);
+  });
+}
+
+function copyEditPrompt() {
+  copyText(document.getElementById('editPrompt').value);
+}
