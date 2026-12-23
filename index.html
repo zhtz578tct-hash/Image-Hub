@@ -278,6 +278,14 @@
      </div>
     </details>
     <textarea id="editPrompt" placeholder="Describe edits here. Studio presets can also be added here."></textarea>
+    <details style="margin-top:8px">
+  <summary style="cursor:pointer;color:#ff6b6b;font-weight:700">
+    🚫 Negative Prompt (Optional)
+  </summary>
+  <textarea id="editNegativePrompt"
+    placeholder="Describe what the model should avoid..."
+    rows="3"></textarea>
+</details>
     <div class="flex">
      <button class="btn btn-primary" id="editBtn" onclick="runImageEdit()" style="flex:2">
       ✨ Edit Image
