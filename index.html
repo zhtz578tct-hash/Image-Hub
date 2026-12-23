@@ -199,9 +199,21 @@
     <b>
      🖼️ Qwen Image Editing
     </b>
-    <div class="small">
+        <div class="small">
      Upload a source image and optionally a reference image. Editing instructions can use the presets.
     </div>
+
+    <details class="card" open style="margin-top:10px;border:1px solid #ff6b6b">
+     <summary style="cursor:pointer;color:#ff6b6b;font-weight:700">
+      🚫 Universal Negative Prompt (Always Applied)
+     </summary>
+     <p class="small">
+      Applied to Qwen Editing, Head Swap and Dual Head Swap.
+     </p>
+     <textarea id="universalNegativePrompt" rows="4"
+      placeholder="Enter your permanent negative prompt...">Distorted anatomy, extra fingers, malformed hands, unnatural proportions, asymmetrical eyes, blurry details, low resolution, plastic skin, artificial skin texture, unwanted changes to facial identity, unwanted changes to body structure.</textarea>
+    </details>
+
     <select id="editModel">
      <option selected="" value="seedream-v5-pro-edit">
       Seedream V5 Pro Edit
