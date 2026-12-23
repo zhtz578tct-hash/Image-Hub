@@ -149,116 +149,140 @@ async function runImageEdit() {
   }
 }
 
-async function runHeadSwap(){
+
+async function runHeadSwap() {
   const key = getKey();
   const source = document.getElementById('headSwapSource').files[0];
   const target = document.getElementById('headSwapTarget').files[0];
   const prompt = document.getElementById('headSwapPrompt').value.trim();
+  const negativePrompt = document.getElementById('headSwapNegativePrompt').value.trim();
+
   const btn = document.getElementById('headSwapBtn');
   const status = document.getElementById('headSwapStatus');
   const resultBox = document.getElementById('headSwapResult');
 
-  if(!key){
+  if (!key) {
     alert('Add Venice API key in Settings');
     showTab('settings');
     return;
   }
 
-  if(!source || !target){
+  if (!source || !target) {
     alert('Upload both the Source Head Image and Target Body Image.');
     return;
   }
 
-  if(source.size > 24*1024*1024 || target.size > 24*1024*1024){
+  if (source.size > 24 * 1024 * 1024 ||
+      target.size > 24 * 1024 * 1024) {
     alert('Each image must be under 24 MB.');
     return;
   }
 
   const instructions = prompt ||
-   'Use the first image as the base photograph and the second image as the complete head identity reference. Replace the target person’s entire head with the source person’s entire head, including face, skull shape, hair, hairstyle, hairline and ears. Do not perform a face-only swap. Preserve the source person’s recognisable identity and natural head characteristics. IMPORTANT: Adapt the transferred head’s facial expression to match the original target expression, including smile, mouth shape, lip position, eye openness, gaze direction and eyebrow position. Match the target head orientation, tilt, viewing angle and position. Keep the target body, neck position, clothing, pose and background unchanged. Blend the complete transferred head naturally into the target neck and body with consistent lighting, scale, perspective, skin texture and realistic anatomy.';
+    'Use the first image as the base photograph and the second image as the complete head identity reference. Replace the target person’s entire head with the source person’s entire head, including face, skull shape, hair, hairstyle, hairline and ears. Do not perform a face-only swap. Preserve the source person’s recognisable identity and natural head characteristics. IMPORTANT: Adapt the transferred head’s facial expression to match the original target expression, including smile, mouth shape, lip position, eye openness, gaze direction and eyebrow position. Match the target head orientation, tilt, viewing angle and position. Keep the target body, neck position, clothing, pose and background unchanged. Blend the complete transferred head naturally into the target neck and body with consistent lighting, scale, perspective, skin texture and realistic anatomy.';
+
+  const finalInstructions = negativePrompt
+    ? instructions + '\n\nAvoid the following in the result: ' + negativePrompt
+    : instructions;
 
   const form = new FormData();
-  form.append('modelId','qwen-image-3-edit');
-  form.append('prompt',instructions);
-  form.append('safe_mode','false');
+  form.append('modelId', 'qwen-image-3-edit');
+  form.append('prompt', finalInstructions);
+  form.append('safe_mode', 'false');
 
   // Target image is the base; source head is the reference.
-  form.append('images',target,target.name);
-  form.append('images',source,source.name);
+  form.append('images', target, target.name);
+  form.append('images', source, source.name);
 
   btn.disabled = true;
   status.textContent = '⏳ Sending both images to Venice...';
-  resultBox.innerHTML = '<span class="small">Processing Head Swap...</span>';
+  resultBox.innerHTML =
+    '<span class="small">Processing Head Swap...</span>';
 
-  try{
-    const response = await fetch(VENICE_BASE+'/image/multi-edit',{
-      method:'POST',
-      headers:{Authorization:'Bearer '+key},
-      body:form
-    });
+  try {
+    const response = await fetch(
+      VENICE_BASE + '/image/multi-edit',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + key
+        },
+        body: form
+      }
+    );
 
-    if(!response.ok){
-      throw new Error('HTTP '+response.status+': '+(await response.text()).slice(0,500));
+    if (!response.ok) {
+      throw new Error(
+        'HTTP ' + response.status + ': ' +
+        (await response.text()).slice(0, 500)
+      );
     }
 
     const blob = await response.blob();
 
-    if(!blob.type.startsWith('image/')){
-      throw new Error('Unexpected response type: '+blob.type);
+    if (!blob.type.startsWith('image/')) {
+      throw new Error('Unexpected response type: ' + blob.type);
     }
 
     const url = URL.createObjectURL(blob);
-const dataUrl = await blobToDataURL(blob);
-headSwapGalleryData = dataUrl;
+    const dataUrl = await blobToDataURL(blob);
+    headSwapGalleryData = dataUrl;
 
-    resultBox.innerHTML =
-  `<img src="${url}" alt="Head Swap Result"
-   style="max-width:100%;max-height:600px;object-fit:contain;border-radius:10px">
-   <div class="flex">
-     <a class="btn btn-primary" href="${url}"
-      download="head-swap-${Date.now()}.png">
-      💾 Download Head Swap
-     </a>
-     <button class="btn btn-ghost"
-      onclick="saveHeadSwapToPhotos('single')">
-      🖼️ Save to Gallery
-     </button>
-   </div>`;
+    resultBox.innerHTML = `
+      <img src="${url}" alt="Head Swap Result"
+        style="max-width:100%;max-height:600px;object-fit:contain;border-radius:10px">
+      <div class="flex">
+        <a class="btn btn-primary" href="${url}"
+          download="head-swap-${Date.now()}.png">
+          💾 Download Head Swap
+        </a>
+        <button class="btn btn-ghost"
+          onclick="saveHeadSwapToPhotos('single')">
+          🖼️ Save to Gallery
+        </button>
+      </div>
+    `;
 
     status.textContent = '✅ Head Swap completed.';
 
-  }catch(error){
-    status.textContent = '❌ '+error.message;
-    resultBox.innerHTML = '<span class="small">Head Swap failed. See the error above.</span>';
-  }finally{
+  } catch (error) {
+    status.textContent = '❌ ' + error.message;
+    resultBox.innerHTML =
+      '<span class="small">Head Swap failed. See the error above.</span>';
+
+  } finally {
     btn.disabled = false;
   }
 }
-async function runDualHeadSwap(){
+
+
+async function runDualHeadSwap() {
   const key = getKey();
   const male = document.getElementById('dualMaleSource').files[0];
   const female = document.getElementById('dualFemaleSource').files[0];
   const target = document.getElementById('dualTarget').files[0];
+
   const prompt = document.getElementById('dualHeadSwapPrompt').value.trim();
+  const negativePrompt = document.getElementById('dualHeadSwapNegativePrompt').value.trim();
 
   const btn = document.getElementById('dualHeadSwapBtn');
   const status = document.getElementById('dualHeadSwapStatus');
   const resultBox = document.getElementById('dualHeadSwapResult');
 
-  if(!key){
+  if (!key) {
     alert('Add Venice API key in Settings');
     showTab('settings');
     return;
   }
 
-  if(!male || !female || !target){
+  if (!male || !female || !target) {
     alert('Upload both source images and the target couple image.');
     return;
   }
 
-  if(male.size > 24*1024*1024 ||
-     female.size > 24*1024*1024 ||
-     target.size > 24*1024*1024){
+  if (male.size > 24 * 1024 * 1024 ||
+      female.size > 24 * 1024 * 1024 ||
+      target.size > 24 * 1024 * 1024) {
     alert('Each image must be under 24 MB.');
     return;
   }
@@ -272,72 +296,81 @@ async function runDualHeadSwap(){
     'target bodies, clothing, poses and background unchanged. ' +
     'Maintain natural proportions, lighting and realistic blending.';
 
+  const finalInstructions = negativePrompt
+    ? instructions + '\n\nAvoid the following in the result: ' + negativePrompt
+    : instructions;
+
   const form = new FormData();
-  form.append('modelId','qwen-image-3-edit');
-  form.append('prompt',instructions);
-  form.append('safe_mode','false');
+  form.append('modelId', 'qwen-image-3-edit');
+  form.append('prompt', finalInstructions);
+  form.append('safe_mode', 'false');
 
   // Target first, followed by male and female references.
-  form.append('images',target,target.name);
-  form.append('images',male,male.name);
-  form.append('images',female,female.name);
+  form.append('images', target, target.name);
+  form.append('images', male, male.name);
+  form.append('images', female, female.name);
 
   btn.disabled = true;
   status.textContent = '⏳ Sending three images to Venice...';
   resultBox.innerHTML =
     '<span class="small">Processing Dual Head Swap...</span>';
 
-  try{
+  try {
     const response = await fetch(
-      VENICE_BASE+'/image/multi-edit',
+      VENICE_BASE + '/image/multi-edit',
       {
-        method:'POST',
-        headers:{Authorization:'Bearer '+key},
-        body:form
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + key
+        },
+        body: form
       }
     );
 
-    if(!response.ok){
+    if (!response.ok) {
       throw new Error(
-        'HTTP '+response.status+': '+
-        (await response.text()).slice(0,500)
+        'HTTP ' + response.status + ': ' +
+        (await response.text()).slice(0, 500)
       );
     }
 
     const blob = await response.blob();
 
-    if(!blob.type.startsWith('image/')){
-      throw new Error('Unexpected response type: '+blob.type);
+    if (!blob.type.startsWith('image/')) {
+      throw new Error('Unexpected response type: ' + blob.type);
     }
 
     const url = URL.createObjectURL(blob);
-const dataUrl = await blobToDataURL(blob);
-dualHeadSwapGalleryData = dataUrl;
+    const dataUrl = await blobToDataURL(blob);
+    dualHeadSwapGalleryData = dataUrl;
 
-    resultBox.innerHTML =
-  `<img src="${url}" alt="Dual Head Swap Result"
-   style="max-width:100%;max-height:600px;object-fit:contain;border-radius:10px">
-   <div class="flex">
-     <a class="btn btn-primary" href="${url}"
-      download="dual-head-swap-${Date.now()}.png">
-      💾 Download Dual Head Swap
-     </a>
-     <button class="btn btn-ghost"
-      onclick="saveHeadSwapToPhotos('dual')">
-      🖼️ Save to Gallery
-     </button>
-   </div>`;
+    resultBox.innerHTML = `
+      <img src="${url}" alt="Dual Head Swap Result"
+        style="max-width:100%;max-height:600px;object-fit:contain;border-radius:10px">
+      <div class="flex">
+        <a class="btn btn-primary" href="${url}"
+          download="dual-head-swap-${Date.now()}.png">
+          💾 Download Dual Head Swap
+        </a>
+        <button class="btn btn-ghost"
+          onclick="saveHeadSwapToPhotos('dual')">
+          🖼️ Save to Gallery
+        </button>
+      </div>
+    `;
 
     status.textContent = '✅ Dual Head Swap completed.';
 
-  }catch(error){
-    status.textContent = '❌ '+error.message;
+  } catch (error) {
+    status.textContent = '❌ ' + error.message;
     resultBox.innerHTML =
       '<span class="small">Dual Head Swap failed. See the error above.</span>';
-  }finally{
+
+  } finally {
     btn.disabled = false;
   }
 }
+
 let headSwapGalleryData = null;
 let dualHeadSwapGalleryData = null;
 
