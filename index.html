@@ -354,6 +354,14 @@
      3. Head Swap Instructions
     </label>
     <textarea id="headSwapPrompt" placeholder="Describe how the source head should be transferred onto the target body. Preserve the source person's facial identity, hairstyle and natural skin tone." rows="4"></textarea>
+    <details style="margin-top:8px">
+  <summary style="cursor:pointer;color:#ff6b6b;font-weight:700">
+    🚫 Negative Prompt (Optional)
+  </summary>
+  <textarea id="headSwapNegativePrompt"
+    placeholder="Describe what the Head Swap model should avoid..."
+    rows="3"></textarea>
+</details>
     <div class="flex">
      <button class="btn btn-primary" id="headSwapBtn"
       onclick="runHeadSwap()">
