@@ -1,5 +1,33 @@
 function showUploadPreview(input,id){const file=input.files?.[0];if(!file)return;const img=document.getElementById(id);if(img.dataset.objectUrl)URL.revokeObjectURL(img.dataset.objectUrl);img.dataset.objectUrl=URL.createObjectURL(file);img.src=img.dataset.objectUrl;img.style.display='block'}
-function clearEditInputs(){document.getElementById('editSource').value='';document.getElementById('editReference').value='';document.getElementById('editPrompt').value='';['editSourcePreview','editReferencePreview'].forEach(id=>{const im=document.getElementById(id);if(im.dataset.objectUrl)URL.revokeObjectURL(im.dataset.objectUrl);delete im.dataset.objectUrl;im.removeAttribute('src');im.style.display='none'});document.getElementById('editStatus').textContent='Cleared';document.getElementById('editResultBox').innerHTML='<span class="small">Edited image will appear here</span>'}
+function clearEditInputs() {
+  // Clear uploaded files
+  document.getElementById('editSource').value = '';
+  document.getElementById('editReference').value = '';
+
+  // Clear both prompts
+  document.getElementById('editPrompt').value = '';
+  document.getElementById('editNegativePrompt').value = '';
+
+  // Clear image previews
+  ['editSourcePreview', 'editReferencePreview'].forEach(id => {
+    const im = document.getElementById(id);
+
+    if (im.dataset.objectUrl) {
+      URL.revokeObjectURL(im.dataset.objectUrl);
+    }
+
+    delete im.dataset.objectUrl;
+    im.removeAttribute('src');
+    im.style.display = 'none';
+  });
+
+  // Reset status and result
+  document.getElementById('editStatus').textContent = 'Cleared';
+
+  document.getElementById('editResultBox').innerHTML =
+    '<span class="small">Edited image will appear here</span>';
+}
+
 async function runImageEdit() {
   const key = getKey();
   const source = document.getElementById('editSource').files[0];
