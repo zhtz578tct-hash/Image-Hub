@@ -421,20 +421,25 @@ async function saveHeadSwapToPhotos(type){
     }
   }
 }
-function clearHeadSwap(type){
+
+function clearHeadSwap(type) {
   const isDual = type === 'dual';
 
   const inputs = isDual
-    ? ['dualMaleSource','dualFemaleSource','dualTarget']
-    : ['headSwapSource','headSwapTarget'];
+    ? ['dualMaleSource', 'dualFemaleSource', 'dualTarget']
+    : ['headSwapSource', 'headSwapTarget'];
 
   const previews = isDual
-    ? ['dualMalePreview','dualFemalePreview','dualTargetPreview']
-    : ['headSwapSourcePreview','headSwapTargetPreview'];
+    ? ['dualMalePreview', 'dualFemalePreview', 'dualTargetPreview']
+    : ['headSwapSourcePreview', 'headSwapTargetPreview'];
 
   const promptId = isDual
     ? 'dualHeadSwapPrompt'
     : 'headSwapPrompt';
+
+  const negativePromptId = isDual
+    ? 'dualHeadSwapNegativePrompt'
+    : 'headSwapNegativePrompt';
 
   const statusId = isDual
     ? 'dualHeadSwapStatus'
@@ -444,14 +449,16 @@ function clearHeadSwap(type){
     ? 'dualHeadSwapResult'
     : 'headSwapResult';
 
+  // Clear uploaded files
   inputs.forEach(id => {
     document.getElementById(id).value = '';
   });
 
+  // Clear image previews
   previews.forEach(id => {
     const img = document.getElementById(id);
 
-    if(img.dataset.objectUrl){
+    if (img.dataset.objectUrl) {
       URL.revokeObjectURL(img.dataset.objectUrl);
     }
 
@@ -460,14 +467,18 @@ function clearHeadSwap(type){
     img.style.display = 'none';
   });
 
+  // Clear both prompts
   document.getElementById(promptId).value = '';
-  document.getElementById(statusId).textContent = '';
+  document.getElementById(negativePromptId).value = '';
 
+  // Clear status and result
+  document.getElementById(statusId).textContent = '';
   document.getElementById(resultId).innerHTML = '';
 
-  if(isDual){
+  // Clear saved result reference
+  if (isDual) {
     dualHeadSwapGalleryData = null;
-  }else{
+  } else {
     headSwapGalleryData = null;
   }
 }
