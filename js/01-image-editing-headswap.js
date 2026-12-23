@@ -188,9 +188,16 @@ async function runHeadSwap() {
   const instructions = prompt ||
     'Use the first image as the base photograph and the second image as the complete head identity reference. Replace the target person’s entire head with the source person’s entire head, including face, skull shape, hair, hairstyle, hairline and ears. Do not perform a face-only swap. Preserve the source person’s recognisable identity and natural head characteristics. IMPORTANT: Adapt the transferred head’s facial expression to match the original target expression, including smile, mouth shape, lip position, eye openness, gaze direction and eyebrow position. Match the target head orientation, tilt, viewing angle and position. Keep the target body, neck position, clothing, pose and background unchanged. Blend the complete transferred head naturally into the target neck and body with consistent lighting, scale, perspective, skin texture and realistic anatomy.';
 
-  const finalInstructions = negativePrompt
-    ? instructions + '\n\nAvoid the following in the result: ' + negativePrompt
-    : instructions;
+  const universalNegative = document.getElementById('universalNegativePrompt').value.trim();
+
+const combinedNegative = [
+  universalNegative,
+  negativePrompt
+].filter(Boolean).join(', ');
+
+const finalInstructions = combinedNegative
+  ? instructions + '\n\nAvoid the following in the result: ' + combinedNegative
+  : instructions;
 
   const form = new FormData();
   form.append('modelId', 'qwen-image-3-edit');
@@ -303,9 +310,16 @@ async function runDualHeadSwap() {
     'target bodies, clothing, poses and background unchanged. ' +
     'Maintain natural proportions, lighting and realistic blending.';
 
-  const finalInstructions = negativePrompt
-    ? instructions + '\n\nAvoid the following in the result: ' + negativePrompt
-    : instructions;
+  const universalNegative = document.getElementById('universalNegativePrompt').value.trim();
+
+const combinedNegative = [
+  universalNegative,
+  negativePrompt
+].filter(Boolean).join(', ');
+
+const finalInstructions = combinedNegative
+  ? instructions + '\n\nAvoid the following in the result: ' + combinedNegative
+  : instructions;
 
   const form = new FormData();
   form.append('modelId', 'qwen-image-3-edit');
