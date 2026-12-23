@@ -67,9 +67,16 @@ async function runImageEdit() {
     let endpoint;
     const form = new FormData();
 
-    const finalPrompt = negativePrompt
-      ? prompt + '\n\nAvoid the following in the result: ' + negativePrompt
-      : prompt;
+const universalNegative = document.getElementById('universalNegativePrompt').value.trim();
+
+const combinedNegative = [
+  universalNegative,
+  negativePrompt
+].filter(Boolean).join(', ');
+
+const finalPrompt = combinedNegative
+  ? prompt + '\n\nAvoid the following in the result: ' + combinedNegative
+  : prompt;
 
     form.append('prompt', finalPrompt);
     form.append('safe_mode', 'false');
@@ -499,6 +506,7 @@ function loadUniversalNegativePrompt() {
     localStorage.setItem(UNIVERSAL_NEGATIVE_KEY, field.value);
   });
 }
+loadUniversalNegativePrompt();
 
 function copyEditPrompt() {
   copyText(document.getElementById('editPrompt').value);
