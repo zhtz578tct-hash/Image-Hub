@@ -1,14 +1,11 @@
 function showUploadPreview(input,id){const file=input.files?.[0];if(!file)return;const img=document.getElementById(id);if(img.dataset.objectUrl)URL.revokeObjectURL(img.dataset.objectUrl);img.dataset.objectUrl=URL.createObjectURL(file);img.src=img.dataset.objectUrl;img.style.display='block'}
+
 function clearEditInputs() {
-  // Clear uploaded files
   document.getElementById('editSource').value = '';
   document.getElementById('editReference').value = '';
-
-  // Clear both prompts
   document.getElementById('editPrompt').value = '';
   document.getElementById('editNegativePrompt').value = '';
 
-  // Clear image previews
   ['editSourcePreview', 'editReferencePreview'].forEach(id => {
     const im = document.getElementById(id);
 
@@ -21,7 +18,6 @@ function clearEditInputs() {
     im.style.display = 'none';
   });
 
-  // Reset status and result
   document.getElementById('editStatus').textContent = 'Cleared';
 
   document.getElementById('editResultBox').innerHTML =
