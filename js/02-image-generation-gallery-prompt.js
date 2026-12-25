@@ -13,6 +13,11 @@ async function genImg(){const key=getKey(),prompt=document.getElementById('imgPr
   data?.image ||
   null;if(!image)throw new Error('Venice response did not contain a recognizable image.');generatedUrls.push(image);gallery.unshift({url:image,time:Date.now(),edited:false,prompt:finalPrompt});saveGallery();document.getElementById('imgBox').innerHTML=generatedUrls.map((u,j)=>`<img src="${u}" alt="Generated image ${j+1}">`).join('');loadGallery()}document.getElementById('imgStatus').textContent='Generation finished.';document.getElementById('imgSuccess').textContent='Saved generated result(s) to gallery when storage permits.'}catch(e){document.getElementById('imgStatus').textContent='';document.getElementById('imgError').textContent='❌ '+e.message}finally{btn.disabled=false;updateStats()}}
 function saveGallery(){
+  if(gallery.length === 0){
+    localStorage.setItem('venice_gallery','[]');
+    return;
+  }
+
   let keep = Math.min(gallery.length,30);
 
   while(keep > 0){
