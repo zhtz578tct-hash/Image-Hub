@@ -549,7 +549,7 @@ function applyAgeRegressionPreset() {
   }
 const adultAnatomyLine =
   faceAge === 18 && bodyAge === 18
-    ? 'Make her breast small, vellus hairs and labia closed. `
+    ? 'Make her breast small, vellus hairs and labia closed.`
     : '';
   
   const prompt =
