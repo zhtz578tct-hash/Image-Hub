@@ -543,18 +543,20 @@ function applyAgeRegressionPreset() {
 
   const agePrompt =
     `Naturally transform the person to appear approximately ${targetAge} years old. ` +
-    `Preserve their recognizable identity, distinctive facial features, ` +
-    `facial structure, eye shape, nose, lips and jawline. ` +
-    `Naturally adapt age-related facial characteristics, skin texture, ` +
-    `and other physical details to the specified adult age. ` +
-    `Preserve the original body shape, proportions, anatomy and ` +
-    `recognizable physical characteristics as closely as age-appropriate. ` +
-    `Avoid exaggerated beautification, artificial skin smoothing, ` +
-    `unnecessary facial reshaping or body modifications. ` +
-    `Maintain realistic skin texture, natural details, lighting ` +
-    `and photographic authenticity. ` +
-    `The result must look like the same person at ${targetAge} years old, ` +
-    `not a different person.`;
+    `Apply age reduction consistently to the entire visible person, not just the face. ` +
+    `Preserve recognizable identity, distinctive facial features, facial structure, ` +
+    `eye shape, nose, lips and jawline. ` +
+    `Naturally rejuvenate age-related characteristics throughout the face, ` +
+    `neck, shoulders, arms, hands, torso, abdomen, legs and other visible body areas. ` +
+    `Adapt skin texture, elasticity, natural firmness, fine lines and other ` +
+    `visible age-related characteristics to the specified adult age. ` +
+    `Preserve the original body silhouette, height, proportions, curves, ` +
+    `body volume and anatomical structure as closely as possible. ` +
+    `Do not slim, enlarge, reshape or redesign the body. ` +
+    `Avoid artificial beautification, plastic-looking skin and excessive smoothing. ` +
+    `Maintain realistic skin texture, natural details, lighting and photographic authenticity. ` +
+    `The entire person should convincingly look like the same individual ` +
+    `at ${targetAge} years old, rather than having only a younger face.`;
 
   promptField.value = agePrompt;
   promptField.dispatchEvent(new Event('input', { bubbles: true }));
