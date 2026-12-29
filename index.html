@@ -298,7 +298,17 @@
       </span>
      </div>
     </details>
-    <textarea id="editPrompt" placeholder="Describe edits here. Studio presets can also be added here."></textarea>
+    <label class="small" style="margin-top:10px">
+  🎂 Natural Age Regression — Target Age
+</label>
+<input
+  id="ageRegressionTargetAge"
+  type="number"
+  min="18"
+  max="100"
+  placeholder="Enter target age (e.g. 28)"
+/>
+<textarea id="editPrompt" placeholder="Describe edits here. Studio presets can also be added here."></textarea>
     <details style="margin-top:8px">
   <summary style="cursor:pointer;color:#ff6b6b;font-weight:700">
     🚫 Negative Prompt (Optional)
