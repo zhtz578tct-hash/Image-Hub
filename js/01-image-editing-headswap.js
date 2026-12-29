@@ -527,40 +527,41 @@ function copyEditPrompt() {
   copyText(document.getElementById('editPrompt').value);
 }
 function applyAgeRegressionPreset() {
-  const ageField = document.getElementById('ageRegressionTargetAge');
+  const faceField = document.getElementById('ageRegressionTargetAge');
+  const bodyField = document.getElementById('ageRegressionBodyAge');
   const promptField = document.getElementById('editPrompt');
 
-  const targetAge = Number(ageField.value);
+  const faceAge = Number(faceField.value);
+  const bodyAge = Number(bodyField.value);
 
-  if (!ageField.value.trim() ||
-      !Number.isInteger(targetAge) ||
-      targetAge < 18 ||
-      targetAge > 100) {
-    alert('Please enter a valid target age between 18 and 100.');
-    ageField.focus();
+  if (!Number.isInteger(faceAge) || faceAge < 18 || faceAge > 100) {
+    alert('Enter a valid facial age between 18 and 100.');
+    faceField.focus();
+    return;
+  }
+
+  if (!Number.isInteger(bodyAge) || bodyAge < 18 || bodyAge > 100) {
+    alert('Enter a valid body age between 18 and 100.');
+    bodyField.focus();
     return;
   }
 
   const agePrompt =
-    `Naturally transform the person to appear approximately ${targetAge} years old. ` +
-    `Apply age reduction consistently to the entire visible person, not just the face. ` +
-    `Preserve recognizable identity, distinctive facial features, facial structure, ` +
-    `eye shape, nose, lips and jawline. ` +
-    `Naturally rejuvenate age-related characteristics throughout the face, ` +
-    `neck, shoulders, arms, hands, torso, abdomen, legs and other visible body areas. ` +
-    `Adapt skin texture, elasticity, natural firmness, fine lines and other ` +
-    `visible age-related characteristics to the specified adult age. ` +
-    `Preserve the original body silhouette, height, proportions, curves, ` +
-    `body volume and anatomical structure as closely as possible. ` +
-    `Do not slim, enlarge, reshape or redesign the body. ` +
-    `Avoid artificial beautification, plastic-looking skin and excessive smoothing. ` +
-    `Maintain realistic skin texture, natural details, lighting and photographic authenticity. ` +
-    `The entire person should convincingly look like the same individual ` +
-    `at ${targetAge} years old, rather than having only a younger face.`;
+    `Transform the person's overall age appearance in one consistent edit. ` +
+    `Target facial age: ${faceAge} years. ` +
+    `Target body appearance age: ${bodyAge} years. ` +
+    `Preserve recognizable identity and distinctive facial features. ` +
+    `Apply natural age-appropriate changes to visible skin throughout the face, ` +
+    `neck, shoulders, arms, hands, torso, abdomen and legs. ` +
+    `Preserve the original adult body silhouette, proportions, volume and anatomy. ` +
+    `Avoid unnecessary body reshaping, artificial beautification, plastic skin ` +
+    `and excessive smoothing. Preserve natural skin texture and photographic realism. ` +
+    `Keep all visible physical characteristics consistent with the selected ` +
+    `adult age targets while preserving natural adult anatomy.`;
 
   promptField.value = agePrompt;
   promptField.dispatchEvent(new Event('input', { bubbles: true }));
 
   document.getElementById('editStatus').textContent =
-    '🎂 Natural Age Regression preset applied: ' + targetAge + ' years.';
+    `Age transformation preset applied: Face ${faceAge}, Body ${bodyAge}.`;
 }
