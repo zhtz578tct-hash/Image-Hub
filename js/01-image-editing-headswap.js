@@ -549,7 +549,7 @@ function applyAgeRegressionPreset() {
   }
 const adultAnatomyLine =
   faceAge === 18 && bodyAge === 18
-    ? 'Make her very small breasts, vellus hairs, labia and vulva look like 18 years old woman. `
+    ? 'Make her breast size, vellus hairs, labia and vulva look like 18 years old woman. `
     : '';
   
   const prompt =
