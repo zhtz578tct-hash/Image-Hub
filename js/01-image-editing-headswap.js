@@ -527,11 +527,11 @@ loadUniversalNegativePrompt();
 function copyEditPrompt() {
   copyText(document.getElementById('editPrompt').value);
 }
+
 function applyAgeRegressionPreset() {
   const faceField = document.getElementById('ageRegressionTargetAge');
   const bodyField = document.getElementById('ageRegressionBodyAge');
   const promptField = document.getElementById('editPrompt');
-  const model = document.getElementById('editModel').value;
 
   const faceAge = Number(faceField.value);
   const bodyAge = Number(bodyField.value);
@@ -549,14 +549,17 @@ function applyAgeRegressionPreset() {
   }
 
   const prompt =
-    `Make this same adult person look approximately ${faceAge} years old ` +
+    `Make the same adult person appear approximately ${faceAge} years old ` +
     `in the face and ${bodyAge} years old in overall body appearance. ` +
-    `Apply natural age-related changes consistently to the entire visible ` +
-    `person, including face, neck, arms, hands, torso and legs. ` +
-    `Preserve recognizable identity, original facial features, body shape, ` +
-    `proportions, natural anatomy and skin colour. ` +
-    `Use realistic age-appropriate skin texture and natural photographic detail. ` +
-    `No artificial beautification, plastic skin, excessive shine or unnecessary reshaping.`;
+    `Apply consistent natural age-related changes throughout the visible ` +
+    `body, including neck, shoulders, arms, hands, abdomen and legs. ` +
+    `Adjust age-related skin texture, elasticity, fine lines and natural ` +
+    `soft-tissue appearance appropriately. ` +
+    `Preserve recognizable identity, facial features, adult anatomy, ` +
+    `original body proportions, silhouette and skin colour. ` +
+    `Maintain realistic skin texture, natural lighting and matte finish. ` +
+    `Avoid plastic skin, excessive smoothing, artificial shine and ` +
+    `unnecessary body reshaping.`;
 
   promptField.value = prompt;
   promptField.dispatchEvent(new Event('input', { bubbles: true }));
