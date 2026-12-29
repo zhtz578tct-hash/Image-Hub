@@ -537,54 +537,30 @@ function applyAgeRegressionPreset() {
   const bodyAge = Number(bodyField.value);
 
   if (!Number.isInteger(faceAge) || faceAge < 18 || faceAge > 100) {
-    alert('Enter a valid facial age between 18 and 100.');
+    alert('Enter facial age between 18 and 100.');
     faceField.focus();
     return;
   }
 
   if (!Number.isInteger(bodyAge) || bodyAge < 18 || bodyAge > 100) {
-    alert('Enter a valid body age between 18 and 100.');
+    alert('Enter body age between 18 and 100.');
     bodyField.focus();
     return;
   }
 
-  const commonInstructions =
-    `Transform the person's overall appearance in one consistent edit. ` +
-    `Target facial age: ${faceAge} years. ` +
-    `Target body appearance age: ${bodyAge} years. ` +
-    `Apply natural adult age-related adjustments consistently across ` +
-    `the face, neck, shoulders, arms, hands, torso, abdomen and legs. ` +
-    `Preserve recognizable identity, facial structure, body silhouette, ` +
-    `original proportions and natural anatomy. ` +
-    `Preserve realistic skin texture, pores and natural matte appearance. ` +
-    `Avoid artificial beautification, excessive smoothing, glossy skin, ` +
-    `plastic appearance and unnecessary body reshaping.`;
+  const prompt =
+    `Make this same adult person look approximately ${faceAge} years old ` +
+    `in the face and ${bodyAge} years old in overall body appearance. ` +
+    `Apply natural age-related changes consistently to the entire visible ` +
+    `person, including face, neck, arms, hands, torso and legs. ` +
+    `Preserve recognizable identity, original facial features, body shape, ` +
+    `proportions, natural anatomy and skin colour. ` +
+    `Use realistic age-appropriate skin texture and natural photographic detail. ` +
+    `No artificial beautification, plastic skin, excessive shine or unnecessary reshaping.`;
 
-  let modelInstructions = '';
-
-  if (model === 'seedream-v5-pro-edit') {
-    modelInstructions =
-      `Prioritize balanced whole-person age transformation rather than ` +
-      `beauty retouching. Apply the requested age characteristics to ` +
-      `all visible areas with consistent photographic realism. ` +
-      `Keep the original lighting, skin colour, body volume and composition. ` +
-      `Do not introduce artificial highlights or cosmetic enhancements.`;
-  } else if (model === 'qwen-edit-uncensored') {
-    modelInstructions =
-      `Preserve the original visual identity and composition carefully. ` +
-      `Apply the requested adult age appearance consistently to all visible ` +
-      `areas without unnecessary changes to facial or body structure.`;
-  } else {
-    modelInstructions =
-      `Apply subtle, realistic age adjustments consistently throughout ` +
-      `the visible person while preserving identity and anatomy.`;
-  }
-
-  promptField.value = commonInstructions + ' ' + modelInstructions;
-
+  promptField.value = prompt;
   promptField.dispatchEvent(new Event('input', { bubbles: true }));
 
   document.getElementById('editStatus').textContent =
-    `Age preset applied: Face ${faceAge}, Body ${bodyAge}. ` +
-    `Model: ${model}`;
+    `Age preset applied: Face ${faceAge}, Body ${bodyAge}.`;
 }
