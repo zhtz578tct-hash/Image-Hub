@@ -525,3 +525,39 @@ loadUniversalNegativePrompt();
 function copyEditPrompt() {
   copyText(document.getElementById('editPrompt').value);
 }
+function applyAgeRegressionPreset() {
+  const ageField = document.getElementById('ageRegressionTargetAge');
+  const promptField = document.getElementById('editPrompt');
+
+  const targetAge = Number(ageField.value);
+
+  if (!ageField.value.trim() ||
+      !Number.isInteger(targetAge) ||
+      targetAge < 18 ||
+      targetAge > 100) {
+    alert('Please enter a valid target age between 18 and 100.');
+    ageField.focus();
+    return;
+  }
+
+  const agePrompt =
+    `Naturally transform the person to appear approximately ${targetAge} years old. ` +
+    `Preserve their recognizable identity, distinctive facial features, ` +
+    `facial structure, eye shape, nose, lips and jawline. ` +
+    `Naturally adapt age-related facial characteristics, skin texture, ` +
+    `and other physical details to the specified adult age. ` +
+    `Preserve the original body shape, proportions, anatomy and ` +
+    `recognizable physical characteristics as closely as age-appropriate. ` +
+    `Avoid exaggerated beautification, artificial skin smoothing, ` +
+    `unnecessary facial reshaping or body modifications. ` +
+    `Maintain realistic skin texture, natural details, lighting ` +
+    `and photographic authenticity. ` +
+    `The result must look like the same person at ${targetAge} years old, ` +
+    `not a different person.`;
+
+  promptField.value = agePrompt;
+  promptField.dispatchEvent(new Event('input', { bubbles: true }));
+
+  document.getElementById('editStatus').textContent =
+    '🎂 Natural Age Regression preset applied: ' + targetAge + ' years.';
+}
