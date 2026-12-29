@@ -547,7 +547,11 @@ function applyAgeRegressionPreset() {
     bodyField.focus();
     return;
   }
-
+const adultAnatomyLine =
+  faceAge === 18 && bodyAge === 18
+    ? `Preserve her vellus hairs, labia and vulva look like 18 years old woman. `
+    : '';
+  
   const prompt =
     `Make the same adult person appear approximately ${faceAge} years old ` +
     `in the face and ${bodyAge} years old in overall body appearance. ` +
