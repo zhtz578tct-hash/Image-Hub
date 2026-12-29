@@ -551,10 +551,11 @@ function applyAgeRegressionPreset() {
   const prompt =
     `Make the same adult person appear approximately ${faceAge} years old ` +
     `in the face and ${bodyAge} years old in overall body appearance. ` +
-    `Apply consistent natural age-related changes throughout the visible ` +
-    `body, including neck, shoulders, arms, hands, abdomen and legs. ` +
-    `Adjust age-related skin texture, elasticity, fine lines and natural ` +
-    `soft-tissue appearance appropriately. ` +
+    `Apply consistent natural adult age-related changes throughout the ` +
+    `neck, shoulders, arms, hands, torso, abdomen and legs. ` +
+    `Improve age-appropriate skin elasticity, natural firmness, ` +
+    `fine-line appearance and skin texture without artificial smoothing. ` +
+    `Keep realistic abdominal contours and natural soft-tissue distribution. ` +
     `Preserve recognizable identity, facial features, adult anatomy, ` +
     `original body proportions, silhouette and skin colour. ` +
     `Maintain realistic skin texture, natural lighting and matte finish. ` +
