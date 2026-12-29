@@ -557,7 +557,9 @@ function applyAgeRegressionPreset() {
     `fine-line appearance and skin texture without artificial smoothing. ` +
     `Keep realistic abdominal contours and natural soft-tissue distribution. ` +
     `Preserve recognizable identity, facial features, adult anatomy, ` +
-    `original body proportions, silhouette and skin colour. ` +
+    `original body proportions, silhouette, breast proportions and ` +
+    `overall body volume. Do not arbitrarily enlarge or reduce ` +
+    `any body region. Preserve natural skin colour. ` +
     `Maintain realistic skin texture, natural lighting and matte finish. ` +
     `Avoid plastic skin, excessive smoothing, artificial shine and ` +
     `unnecessary body reshaping.`;
