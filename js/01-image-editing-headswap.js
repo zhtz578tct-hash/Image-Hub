@@ -4,6 +4,7 @@ function clearEditInputs() {
   document.getElementById('editSource').value = '';
   document.getElementById('editReference').value = '';
   document.getElementById('editPrompt').value = '';
+  document.getElementById('ageRegressionTargetAge').value = '';
   document.getElementById('editNegativePrompt').value = '';
 
   ['editSourcePreview', 'editReferencePreview'].forEach(id => {
